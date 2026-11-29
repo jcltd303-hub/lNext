@@ -1,0 +1,44 @@
+name: Publish release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing draft release tag
+        required: true
+        type: string
+      ci_run:
+        description: Successful CI run ID on main
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+      CI_RUN: ${{ inputs.ci_run }}
+    steps:
+      - name: Verify and publish the draft
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$CI_RUN" =~ ^[0-9]+$ ]]
+          repo="$GITHUB_REPOSITORY"
+          sha=$(gh run view "$CI_RUN" -R "$repo" --json name,headBranch,conclusion,headSha \
+            --jq 'select(.name == "CI" and .headBranch == "main" and .conclusion == "success") | .headSha')
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          draft=$(gh api "repos/$repo/releases" --paginate \
+            --jq ".[] | select(.tag_name == \"$TAG\" and .draft) | .target_commitish")
+          test "$draft" = "$sha"
+          gh run download "$CI_RUN" -R "$repo" -n l9next-release-candidate -D candidate
+          cd candidate
+          sha256sum -c SHA256SUMS
+          jq -e --arg sha "$sha" '.documentNamespace | endswith($sha)' sbom.spdx.json >/dev/null
+          gh release upload "$TAG" -R "$repo" l9-linux-amd64 l9-linux-arm64 \
+            l9-darwin-arm64 l9-windows-amd64.exe SHA256SUMS sbom.spdx.json
+          gh release edit "$TAG" -R "$repo" --draft=false
