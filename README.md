@@ -34,3 +34,9 @@ return before a cancellation check can run.
 
 `transform -i FORMAT -o FORMAT` accepts the supported offline conversions
 with l9filter-style file flag aliases `-s` and `-f`.
+
+Supported offline conversion pairs involve L9 and one of `hostport`, `url`,
+`nmap` or `masscan`. URL input accepts HTTP(S) without userinfo. Nmap input
+reads open ports from grepable records. Masscan input reads
+`Discovered open port …` messages. See the compatibility matrix for the
+tested projections and constraints.

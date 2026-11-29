@@ -22,6 +22,13 @@ done
 "$scratch/l9filter-ref" transform -i l9 -o hostport \
     < "$scratch/hostport.reference.jsonl" > "$scratch/l9-hostport.reference.txt"
 
+for format in url nmap masscan; do
+    "$scratch/l9filter-ref" transform -i "$format" -o l9 \
+        < "$fixtures/$format.txt" > "$scratch/$format.reference.jsonl"
+    "$scratch/l9filter-ref" transform -i l9 -o "$format" \
+        < "$scratch/$format.reference.jsonl" > "$scratch/l9-$format.reference.txt"
+done
+
 # The event declarations only import time. Run them without unrelated
 # upstream application dependencies, changing only the package declaration.
 mkdir "$scratch/probe"

@@ -13,7 +13,8 @@ Baseline: offline prototype v0.1.0. Check boxes only with reproducible evidence.
 ## P1: Core and codecs
 - [x] Split schema, codecs and runtime into packages with explicit contracts.
 - [x] Add a codec registry and audit Nmap, Masscan, URL, human, dnsx, SX and tbicore directions.
-- [ ] Add differential fixtures and implement remaining supported offline codec directions.
+- [x] Add differential fixtures for URL, grepable Nmap and Masscan discovery messages, and implement their offline import/export directions.
+- [ ] Add differential fixtures and implement remaining human, dnsx and SX directions.
 - [x] Add bounded streaming, cancellation, record limits, malformed-input policies and diagnostics.
 - [x] Add CLI compatibility aliases for supported offline conversions.
 - [ ] Add configuration and environment overrides.

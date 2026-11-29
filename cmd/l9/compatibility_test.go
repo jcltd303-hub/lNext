@@ -130,3 +130,61 @@ func TestL9ToHostportReference(t *testing.T) {
 		t.Fatalf("got %q, want %q", out, want)
 	}
 }
+
+func TestSavedTextCodecReferences(t *testing.T) {
+	for _, format := range []string{"url", "nmap", "masscan"} {
+		t.Run(format, func(t *testing.T) {
+			from := fixture(t, format+".txt")
+			reference := fixture(t, format+".reference.jsonl")
+			got := jsonRecords(t, convertFixture(t, from, "convert", "--from", format))
+			want := jsonRecords(t, reference)
+			if len(got) != len(want) {
+				t.Fatalf("got %d events, want %d", len(got), len(want))
+			}
+			for i, event := range got {
+				keys := []string{"host", "port", "protocol"}
+				if want[i]["ip"] != "" {
+					keys = append(keys, "ip")
+				}
+				if format == "url" {
+					keys = append(keys, "transport")
+					for field, subfields := range map[string][]string{"http": {"url", "root"}, "ssl": {"enabled"}} {
+						for _, key := range subfields {
+							if event[field].(map[string]any)[key] != want[i][field].(map[string]any)[key] {
+								t.Errorf("event %d %s.%s differs", i+1, field, key)
+							}
+						}
+					}
+				}
+				for _, key := range keys {
+					if !reflect.DeepEqual(event[key], want[i][key]) {
+						t.Errorf("event %d %s = %v, want %v", i+1, key, event[key], want[i][key])
+					}
+				}
+			}
+			output := convertFixture(t, reference, "convert", "--from", "l9", "--to", format)
+			if expected := fixture(t, "l9-"+format+".reference.txt"); !bytes.Equal(output, expected) {
+				t.Errorf("got %q, want %q", output, expected)
+			}
+		})
+	}
+}
+
+func TestNmapMultiport(t *testing.T) {
+	input := "Host: 192.0.2.9 (host.test)\tStatus: Up\n" +
+		"Host: 192.0.2.9 (host.test)\tPorts: 443/open/tcp////, 80/closed/tcp////, 53/open/udp////\tIgnored State: filtered\n"
+	output := jsonRecords(t, convertFixture(t, []byte(input), "convert", "--from", "nmap"))
+	if len(output) != 2 || output[0]["port"] != "443" || output[1]["port"] != "53" {
+		t.Fatalf("got %v", output)
+	}
+}
+
+func TestURLRejectsUserinfo(t *testing.T) {
+	for _, input := range []string{"https://user:secret@example.test", "https://user:secret@example.test:bad"} {
+		var output bytes.Buffer
+		err := run([]string{"convert", "--from", "url"}, bytes.NewBufferString(input), &output, &output)
+		if err == nil || bytes.Contains([]byte(err.Error()), []byte("secret")) || output.Len() != 0 {
+			t.Fatal("expected a URL error without userinfo in output")
+		}
+	}
+}

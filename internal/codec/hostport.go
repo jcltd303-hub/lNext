@@ -37,21 +37,33 @@ func readHostport(r io.Reader, opts stream.Options, visit func(schema.Event) err
 
 func writeHostport(w io.Writer) func(schema.Event) error {
 	return func(event schema.Event) error {
-		host := event.String("host")
-		if host == "" {
-			host = event.String("ip")
+		host, port, err := outputEndpoint(event)
+		if err != nil {
+			return err
 		}
-		port := event.String("port")
-		if !validEndpoint(host, port) || strings.ContainsAny(host, "[]\r\n") {
-			return errors.New("expected an unbracketed host or IP and a string port from 1 to 65535")
-		}
-		record := net.JoinHostPort(host, port) + "\n"
-		n, err := io.WriteString(w, record)
-		if err == nil && n != len(record) {
-			return io.ErrShortWrite
-		}
-		return err
+		return writeLine(w, net.JoinHostPort(host, port))
 	}
+}
+
+func outputEndpoint(event schema.Event) (string, string, error) {
+	host := event.String("host")
+	if host == "" {
+		host = event.String("ip")
+	}
+	port := event.String("port")
+	if !validEndpoint(host, port) || strings.ContainsAny(host, "[]\r\n") {
+		return "", "", errors.New("expected an unbracketed host or IP and a string port from 1 to 65535")
+	}
+	return host, port, nil
+}
+
+func writeLine(w io.Writer, line string) error {
+	record := line + "\n"
+	n, err := io.WriteString(w, record)
+	if err == nil && n != len(record) {
+		return io.ErrShortWrite
+	}
+	return err
 }
 
 func validEndpoint(host, port string) bool {

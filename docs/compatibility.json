@@ -128,6 +128,36 @@
       "test": "TestL9ToHostportReference",
       "status": "verified subset",
       "deviation": "Requires nonempty address and validated string port; rejects brackets and line breaks in address"
+    },
+    {
+      "repository": "LeakIX/l9filter",
+      "commit": "80f4fcd08339021f641c1aee0c08a48fca5210b4",
+      "feature": "url import and export",
+      "expected_behavior": "Endpoint projection on import and identical text on shared export inputs",
+      "fixture": "url.txt + url.reference.jsonl + l9-url.reference.txt",
+      "test": "TestSavedTextCodecReferences/url",
+      "status": "verified subset",
+      "deviation": "HTTP(S) input only, no userinfo, compact L9 output, constrained endpoints"
+    },
+    {
+      "repository": "LeakIX/l9filter",
+      "commit": "80f4fcd08339021f641c1aee0c08a48fca5210b4",
+      "feature": "nmap import and export",
+      "expected_behavior": "Endpoint projection on import and identical text on shared export inputs",
+      "fixture": "nmap.txt + nmap.reference.jsonl + l9-nmap.reference.txt",
+      "test": "TestSavedTextCodecReferences/nmap",
+      "status": "verified subset",
+      "deviation": "Only open ports; reads all listed ports in a grepable row, compact L9 output"
+    },
+    {
+      "repository": "LeakIX/l9filter",
+      "commit": "80f4fcd08339021f641c1aee0c08a48fca5210b4",
+      "feature": "masscan import and export",
+      "expected_behavior": "Endpoint projection on import and identical text on shared export inputs",
+      "fixture": "masscan.txt + masscan.reference.jsonl + l9-masscan.reference.txt",
+      "test": "TestSavedTextCodecReferences/masscan",
+      "status": "verified subset",
+      "deviation": "Discovery-message syntax only; constrained transports and endpoints, compact L9 output"
     }
   ]
 }

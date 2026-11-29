@@ -16,6 +16,13 @@ type format struct {
 }
 
 var formats = map[string]format{
+	"url": {read: readURL, write: writeURL},
+	"nmap": {read: readNmap, write: func(w io.Writer) func(schema.Event) error {
+		return discoveryWriter(w, "Host: %s () Ports: %s/open/%s////")
+	}},
+	"masscan": {read: readMasscan, write: func(w io.Writer) func(schema.Event) error {
+		return discoveryWriter(w, "Discovered open port %[2]s/%[3]s on %[1]s")
+	}},
 	"l9":       {read: ReadL9, write: writeL9},
 	"hostport": {read: readHostport, write: writeHostport},
 }
@@ -23,7 +30,7 @@ var formats = map[string]format{
 // Conversion resolves codec directions before the caller opens any files.
 func Conversion(from, to string, opts stream.Options) (func(io.Reader, io.Writer) error, error) {
 	input, output := formats[from], formats[to]
-	if input.read == nil || output.write == nil || (from == "hostport" && to == "hostport") {
+	if input.read == nil || output.write == nil || (from != "l9" && to != "l9") {
 		return nil, fmt.Errorf("unsupported conversion")
 	}
 	return func(r io.Reader, w io.Writer) error {

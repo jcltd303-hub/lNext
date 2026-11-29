@@ -1,0 +1,3 @@
+# Synthetic discovery-message output
+Discovered open port 443/tcp on 192.0.2.8
+Discovered open port 53/udp on 2001:db8::8
