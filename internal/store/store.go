@@ -12,7 +12,6 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"strings"
 
 	_ "github.com/ncruces/go-sqlite3/driver"
 	_ "github.com/ncruces/go-sqlite3/embed"
@@ -64,18 +63,15 @@ func open(path string, writable bool) (*sql.DB, error) {
 			return nil, err
 		}
 	}
-	uriPath := filepath.ToSlash(absolute)
-	if filepath.VolumeName(absolute) != "" && !strings.HasPrefix(uriPath, "/") {
-		uriPath = "/" + uriPath
-	}
-	uri := url.URL{Scheme: "file", Path: uriPath}
+	// SQLite's WASM VFS opens paths through Go. Keep Windows drive
+	// letters at the start of the decoded filename (C:/, not /C:/).
+	uri := url.URL{Path: filepath.ToSlash(absolute)}
 	params := url.Values{"mode": {"ro"}, "_pragma": {"busy_timeout(5000)", "foreign_keys(1)"}}
 	if writable {
 		params.Set("mode", "rw")
 		params.Set("_txlock", "immediate")
 	}
-	uri.RawQuery = params.Encode()
-	return sql.Open("sqlite3", uri.String())
+	return sql.Open("sqlite3", "file:"+uri.EscapedPath()+"?"+params.Encode())
 }
 
 func ensureVersion(ctx context.Context, tx *sql.Tx, initialize bool) error {
