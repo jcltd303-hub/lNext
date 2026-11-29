@@ -153,7 +153,7 @@ func runScan(
 			discoverRate, discoverSourcePort, discoverDisableRecommended, discoverMaxGoroutines,
 			identifyMaxThreads, identifyDeepHTTP, identifyHTTPPath, identifyTimeout, identifyActiveJARM,
 			exploreMaxThreads, exploreTimeout, exploreDisableExplore, exploreDisableHTTPPlugins,
-			exploreExfiltrate, exploreOption, exploreDebug, explorePluginPaths)
+			exploreExfiltrate, exploreOption, exploreDebug, explorePluginPaths, raw)
 		if err != nil {
 			fmt.Fprintf(stderr, "scan failed for %s: %v\n", targetIP, err)
 			// Mark as scanned even on failure to avoid infinite retry
@@ -218,7 +218,6 @@ func pickRandomUnscanned(ranges []discover.TargetRange, scanned map[string]bool)
 	return "", errAllScanned
 }
 
-// scanTarget runs the discover -> identify -> explore pipeline for a single target.
 func scanTarget(
 	ctx context.Context,
 	stderr io.Writer,
@@ -239,6 +238,7 @@ func scanTarget(
 	exploreOption string,
 	exploreDebug bool,
 	explorePluginPaths string,
+	raw bool,
 ) ([]schema.Event, error) {
 
 	var events []schema.Event
@@ -259,8 +259,8 @@ func scanTarget(
 		MaxGoroutines:       maxGoroutines,
 		Context:             ctx,
 		Targets:             []discover.Target{{IP: ip, Mask: net.CIDRMask(32, 32)}},
-		UseRawSockets: false,
-		Interface:     "",
+		UseRawSockets:       raw,
+		Interface:           "",
 	}
 
 	disc := discover.NewScanner(dconfig)
