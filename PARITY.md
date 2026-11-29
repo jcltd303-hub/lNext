@@ -5,7 +5,7 @@
 | 0 Audit | Verified | Seven source pins, dependency and license review, and machine-readable compatibility matrix in docs/ |
 | 1 Foundation | Partial | Schema, codec, and stream packages share one Go CLI; configuration outstanding |
 | 2 Schema | Partial | Go and Python probes verify port, null, empty and extension behavior; see docs/upstream-audit.md |
-| 3 Codec | Partial | Hostport, URL, grepable Nmap and Masscan discovery text compared in both directions on shared fixtures; human, dnsx and SX outstanding |
+| 3 Codec | Partial | Hostport, URL, grepable Nmap and Masscan discovery text compared in both directions on shared fixtures; human, dnsx and SX compared on shared fixtures; tbicore absent at the upstream pin |
 | 4 Runtime | Partial | Bounded streaming, cooperative cancellation, fail/skip parsing, and staged file output; no job scheduler |
 | 5 Discovery | Not implemented | No network discovery; import existing observations |
 | 6 Fingerprint | Partial | Existing TLS metadata extraction only; no active fingerprinting |

@@ -29,6 +29,21 @@ for format in url nmap masscan; do
         < "$scratch/$format.reference.jsonl" > "$scratch/l9-$format.reference.txt"
 done
 
+for format in dnsx sx; do
+    "$scratch/l9filter-ref" transform -i "$format" -o l9 \
+        < "$fixtures/$format.jsonl" > "$scratch/$format.raw"
+    python3 -c 'import json, sys
+for line in sys.stdin:
+    value = json.loads(line)
+    value["time"] = "<generated>"
+    print(json.dumps(value, separators=(",", ":")))' < "$scratch/$format.raw" > "$scratch/$format.reference.jsonl"
+    head -n 1 "$scratch/hostport.reference.jsonl" > "$scratch/ipv4-l9.jsonl"
+    "$scratch/l9filter-ref" transform -i l9 -o "$format" \
+        < "$scratch/ipv4-l9.jsonl" > "$scratch/l9-$format.reference.jsonl"
+done
+"$scratch/l9filter-ref" transform -i l9 -o human \
+    < "$fixtures/human-input.jsonl" > "$scratch/l9-human.reference.txt"
+
 # The event declarations only import time. Run them without unrelated
 # upstream application dependencies, changing only the package declaration.
 mkdir "$scratch/probe"

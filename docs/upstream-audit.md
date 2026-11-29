@@ -29,8 +29,8 @@ references include LeakIX/bannerid (l9tcpid dependency), LeakIX/gopacket
 ## Schema and fixture reproduction
 
 With Go 1.23+, Python 3.11+, Git and access to upstream and the Go module
-proxy, run `scripts/refresh-upstream-fixtures.sh`. The script captures reference
-stdout without transforming it. Normal unit tests use only the committed files.
+proxy, run `scripts/refresh-upstream-fixtures.sh`. The script captures reference stdout and replaces generated `time` values
+in dnsx and SX import captures with a reproducible placeholder. Normal unit tests use only the committed files.
 The Go schema probe uses the pinned declarations with ordinary encoding/json.
 The Python probe loads the pinned model module directly, bypassing package
 metadata lookup. Neither probe connects to fixture endpoints.

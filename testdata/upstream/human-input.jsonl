@@ -1,0 +1,1 @@
+{"event_type":"service","host":"example.test","ip":"192.0.2.8","port":"443","protocol":"https","ssl":{"enabled":true},"summary":"Fixture summary"}

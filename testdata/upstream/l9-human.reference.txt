@@ -1,0 +1,3 @@
+Found service at 192.0.2.8 (example.test) on port 443 PROTO:https SSL:true
+Fixture summary
+

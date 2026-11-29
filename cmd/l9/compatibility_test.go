@@ -188,3 +188,52 @@ func TestURLRejectsUserinfo(t *testing.T) {
 		}
 	}
 }
+
+func TestSavedJSONCodecReferences(t *testing.T) {
+	for _, format := range []string{"dnsx", "sx"} {
+		t.Run(format, func(t *testing.T) {
+			from := fixture(t, format+".jsonl")
+			got := jsonRecords(t, convertFixture(t, from, "convert", "--from", format))
+			want := jsonRecords(t, fixture(t, format+".reference.jsonl"))
+			if len(got) != len(want) {
+				t.Fatalf("%d records, expected %d", len(got), len(want))
+			}
+			for i, record := range got {
+				keys := []string{"event_type", "ip", "host"}
+				if format == "sx" {
+					keys = []string{"event_type", "event_source", "ip", "port", "vendor"}
+				}
+				for _, key := range keys {
+					if !reflect.DeepEqual(record[key], want[i][key]) {
+						t.Errorf("record %d %s = %v, want %v", i, key, record[key], want[i][key])
+					}
+				}
+				if _, ok := record["time"]; ok || want[i]["time"] != "<generated>" {
+					t.Fatal("unexpected generated time behavior")
+				}
+			}
+			if format == "sx" && got[0]["mac"] != "02:00:00:00:00:08" {
+				t.Fatal("expected SX import to retain the MAC")
+			}
+			event := bytes.SplitN(fixture(t, "hostport.reference.jsonl"), []byte("\n"), 2)[0]
+			out := jsonRecords(t, convertFixture(t, event, "convert", "--from", "l9", "--to", format))
+			reference := jsonRecords(t, fixture(t, "l9-"+format+".reference.jsonl"))
+			if format == "dnsx" {
+				if reference[0]["timestamp"] != "0001-01-01T00:00:00Z" {
+					t.Fatal("expected the upstream DNS timestamp default")
+				}
+				delete(reference[0], "timestamp")
+			}
+			if !reflect.DeepEqual(out, reference) {
+				t.Fatalf("got %v, want %v", out, reference)
+			}
+		})
+	}
+}
+
+func TestHumanReference(t *testing.T) {
+	got := convertFixture(t, fixture(t, "human-input.jsonl"), "convert", "--from", "l9", "--to", "human")
+	if want := fixture(t, "l9-human.reference.txt"); !bytes.Equal(got, want) {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}

@@ -16,7 +16,10 @@ type format struct {
 }
 
 var formats = map[string]format{
-	"url": {read: readURL, write: writeURL},
+	"dnsx":  {read: readDNSX, write: writeDNSX},
+	"sx":    {read: readSX, write: writeSX},
+	"human": {write: writeHuman},
+	"url":   {read: readURL, write: writeURL},
 	"nmap": {read: readNmap, write: func(w io.Writer) func(schema.Event) error {
 		return discoveryWriter(w, "Host: %s () Ports: %s/open/%s////")
 	}},

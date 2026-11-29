@@ -36,7 +36,7 @@ return before a cancellation check can run.
 with l9filter-style file flag aliases `-s` and `-f`.
 
 Supported offline conversion pairs involve L9 and one of `hostport`, `url`,
-`nmap` or `masscan`. URL input accepts HTTP(S) without userinfo. Nmap input
+`nmap`, `masscan`, `dnsx`, or `sx`. Human output is available as `--to human`. URL input accepts HTTP(S) without userinfo. Nmap input
 reads open ports from grepable records. Masscan input reads
 `Discovered open port …` messages. See the compatibility matrix for the
 tested projections and constraints.

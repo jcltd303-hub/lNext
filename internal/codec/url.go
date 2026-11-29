@@ -58,19 +58,27 @@ func writeURL(w io.Writer) func(schema.Event) error {
 		if strings.ContainsAny(host, " /@?#\\\t") {
 			return errors.New("invalid URL host")
 		}
-		var ssl struct {
-			Enabled bool `json:"enabled"`
-		}
-		if value, ok := event["ssl"]; ok {
-			if err := json.Unmarshal(value, &ssl); err != nil {
-				return err
-			}
+		enabled, err := sslEnabled(event)
+		if err != nil {
+			return err
 		}
 		scheme := "http"
-		if ssl.Enabled {
+		if enabled {
 			scheme = "https"
 		}
 		u := url.URL{Scheme: scheme, Host: net.JoinHostPort(host, port)}
 		return writeLine(w, u.String())
 	}
+}
+
+func sslEnabled(event schema.Event) (bool, error) {
+	var ssl struct {
+		Enabled bool `json:"enabled"`
+	}
+	if value, ok := event["ssl"]; ok {
+		if err := json.Unmarshal(value, &ssl); err != nil {
+			return false, err
+		}
+	}
+	return ssl.Enabled, nil
 }

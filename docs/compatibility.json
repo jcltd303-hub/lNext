@@ -158,6 +158,36 @@
       "test": "TestSavedTextCodecReferences/masscan",
       "status": "verified subset",
       "deviation": "Discovery-message syntax only; constrained transports and endpoints, compact L9 output"
+    },
+    {
+      "repository": "LeakIX/l9filter",
+      "commit": "80f4fcd08339021f641c1aee0c08a48fca5210b4",
+      "feature": "dnsx import/export",
+      "expected_behavior": "Shared saved-observation fields or formatted text match the reference",
+      "fixture": "dnsx.jsonl + dnsx.reference.jsonl + l9-dnsx.reference.jsonl",
+      "test": "TestSavedJSONCodecReferences/dnsx",
+      "status": "verified subset",
+      "deviation": "A and CNAME observations only, IPv4 required for export, no generated/default timestamps, per-record expansion capped"
+    },
+    {
+      "repository": "LeakIX/l9filter",
+      "commit": "80f4fcd08339021f641c1aee0c08a48fca5210b4",
+      "feature": "sx import/export",
+      "expected_behavior": "Shared saved-observation fields or formatted text match the reference",
+      "fixture": "sx.jsonl + sx.reference.jsonl + l9-sx.reference.jsonl",
+      "test": "TestSavedJSONCodecReferences/sx",
+      "status": "verified subset",
+      "deviation": "Preserves MAC, omits generated timestamp and l9filter pipeline entry, compact L9 output"
+    },
+    {
+      "repository": "LeakIX/l9filter",
+      "commit": "80f4fcd08339021f641c1aee0c08a48fca5210b4",
+      "feature": "human export",
+      "expected_behavior": "Shared saved-observation fields or formatted text match the reference",
+      "fixture": "human-input.jsonl + l9-human.reference.txt",
+      "test": "TestHumanReference",
+      "status": "verified subset",
+      "deviation": "Removes control characters; output only"
     }
   ]
 }
