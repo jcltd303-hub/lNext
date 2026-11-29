@@ -25,7 +25,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 
 func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: l9 <convert|normalize|domains|certificates|report|version|transform|enrich|import|export|compare|prune|backup|restore> [flags]")
+		return fmt.Errorf("usage: l9 <convert|normalize|domains|certificates|report|scan|version|transform|enrich|import|export|compare|prune|backup|restore> [flags]")
 	}
 	cmd := args[0]
 	if cmd == "version" {
@@ -45,8 +45,34 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 	var reportFormat string
 	var schemaProfile string
 	var runID, beforeRun, afterRun int64
-	var cutoff, backupFile, pluginName string
-	switch cmd {
+var cutoff, backupFile, pluginName string
+var scanTargets string
+var scanBlacklist string
+var scanDB string
+var scanVersion int64
+var scanPorts string
+var scanRateLimit int
+var scanMaxGoroutines int
+var scanMaxResults int
+var discoverRaw bool
+var discoverRate int
+var discoverSourcePort int
+var discoverDisableRecommended bool
+var discoverMaxGoroutines int
+var identifyMaxThreads int
+var identifyDeepHTTP bool
+var identifyHTTPPath string
+var identifyTimeout time.Duration
+var identifyActiveJARM bool
+var exploreMaxThreads int
+var exploreTimeout time.Duration
+var exploreDisableExplore bool
+var exploreDisableHTTPPlugins bool
+var exploreExfiltrate bool
+var exploreOption string
+var exploreDebug bool
+var explorePluginPaths string
+switch cmd {
 	case "enrich":
 		f.StringVar(&pluginName, "plugin", "certificate-domains", "offline enrichment plugin")
 	case "domains":
@@ -87,6 +113,33 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 		case "backup", "restore":
 			f.StringVar(&backupFile, "backup", "", "SQLite snapshot path")
 		}
+	case "scan":
+		f.StringVar(&scanTargets, "targets", "targets.txt", "target input file (CIDR, IP ranges, single IPs)")
+		f.StringVar(&scanBlacklist, "blacklist-file", "noscan.conf", "path to noscan.conf blocklist file")
+		f.StringVar(&scanDB, "db", "l9scan.db", "SQLite inventory file for scan results")
+		f.Int64Var(&scanVersion, "scan-version", 0, "scan version (0 = auto-increment)")
+		f.StringVar(&scanPorts, "ports", "80,443,8080,8443,22,21,25,53,110,143,993,995,3306,3389,5432,6379,27017,9200", "comma-separated list of ports or port ranges to scan")
+		f.IntVar(&scanRateLimit, "rate-limit", 0, "maximum packets per second (0 = unlimited)")
+		f.IntVar(&scanMaxGoroutines, "max-goroutines", 0, "maximum concurrent workers (0 = auto)")
+		f.IntVar(&scanMaxResults, "max-results", 0, "maximum results per target (0 = unlimited)")
+		f.BoolVar(&discoverRaw, "raw", false, "use raw SYN/ACK scan (requires root/CAP_NET_RAW, build with 'raw' tag)")
+		f.IntVar(&discoverRate, "discover-rate", 0, "discover rate limit packets per second")
+		f.IntVar(&discoverSourcePort, "source-port", 0, "source port for SYN packets")
+		f.BoolVar(&discoverDisableRecommended, "disable-recommended", false, "disable recommended blocklist")
+		f.IntVar(&discoverMaxGoroutines, "discover-max-goroutines", 0, "discover concurrent workers")
+		f.IntVar(&identifyMaxThreads, "identify-max-threads", 10, "identify concurrent threads")
+		f.BoolVar(&identifyDeepHTTP, "deep-http", false, "enable deep HTTP inspection")
+		f.StringVar(&identifyHTTPPath, "http-path", "/", "HTTP path for inspection")
+		f.DurationVar(&identifyTimeout, "identify-timeout", 5*time.Second, "identify timeout")
+		f.BoolVar(&identifyActiveJARM, "active-jarm", false, "enable active JARM scanning")
+		f.IntVar(&exploreMaxThreads, "explore-max-threads", 10, "explore concurrent threads")
+		f.DurationVar(&exploreTimeout, "explore-timeout", 30*time.Second, "exploration timeout")
+		f.BoolVar(&exploreDisableExplore, "disable-explore", false, "disable exploration stage")
+		f.BoolVar(&exploreDisableHTTPPlugins, "disable-http-plugins", false, "disable HTTP plugins")
+		f.BoolVar(&exploreExfiltrate, "exfiltrate", false, "enable exfiltration stage")
+		f.StringVar(&exploreOption, "option", "", "explore option string")
+		f.BoolVar(&exploreDebug, "debug", false, "debug output")
+		f.StringVar(&explorePluginPaths, "plugins", "", "comma-separated plugin paths")
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
@@ -127,6 +180,9 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 	if err := ctx.Err(); err != nil {
 		return err
 	}
+	if cmd == "scan" {
+		database = scanDB
+	}
 	if f.Lookup("db") != nil {
 		if database == "" || database == "-" {
 			return fmt.Errorf("a SQLite file is required via --db")
@@ -147,7 +203,7 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 		}
 		return store.Snapshot(ctx, database, backupFile)
 	}
-	if f.Lookup("db") != nil && cmd != "import" && *input != "-" {
+	if f.Lookup("db") != nil && cmd != "import" && cmd != "scan" && *input != "-" {
 		return fmt.Errorf("%s uses no input file", cmd)
 	}
 	var process func(io.Reader, io.Writer) error
@@ -219,6 +275,10 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 		}
 	case "report":
 		process = func(r io.Reader, w io.Writer) error { return inventory.Report(r, w, opts, reportFormat) }
+	case "scan":
+		process = func(rio io.Reader, wio io.Writer) error {
+			return runScan(ctx, stderr, scanTargets, scanBlacklist, scanDB, scanVersion, scanPorts, scanRateLimit, scanMaxGoroutines, scanMaxResults, discoverRate, discoverSourcePort, discoverDisableRecommended, discoverMaxGoroutines, identifyMaxThreads, identifyDeepHTTP, identifyHTTPPath, identifyTimeout, identifyActiveJARM, exploreMaxThreads, exploreTimeout, exploreDisableExplore, exploreDisableHTTPPlugins, exploreExfiltrate, exploreOption, exploreDebug, explorePluginPaths, discoverRaw)
+		}
 	}
 	if process == nil {
 		var err error

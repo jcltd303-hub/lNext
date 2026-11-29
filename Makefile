@@ -1,6 +1,8 @@
-.PHONY: build test vet race check
+.PHONY: build test vet race check raw
 build:
-	go build -o l9 ./cmd/l9
+	go build -tags raw -o l9 ./cmd/l9
+raw:
+	go build -tags raw -o l9_raw ./cmd/l9
 test:
 	go test ./...
 vet:

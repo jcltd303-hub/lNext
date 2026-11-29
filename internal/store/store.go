@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -42,6 +43,22 @@ CREATE TABLE run_observations (
 PRAGMA application_id = 0x4c394e58;
 PRAGMA user_version = 1;`
 
+const scanMigration = `
+CREATE TABLE IF NOT EXISTS scan_versions (
+    id INTEGER PRIMARY KEY,
+    version INTEGER NOT NULL UNIQUE,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS scanned_ips (
+    id INTEGER PRIMARY KEY,
+    version INTEGER NOT NULL,
+    ip TEXT NOT NULL,
+    scanned_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(version, ip)
+);
+CREATE INDEX IF NOT EXISTS idx_scanned_ips_version ON scanned_ips(version);
+CREATE INDEX IF NOT EXISTS idx_scanned_ips_ip ON scanned_ips(ip);`
+
 type ImportResult struct {
 	RunID   int64 `json:"run_id"`
 	Records int64 `json:"records"`
@@ -63,8 +80,6 @@ func open(path string, writable bool) (*sql.DB, error) {
 			return nil, err
 		}
 	}
-	// SQLite's WASM VFS opens paths through Go. Keep Windows drive
-	// letters at the start of the decoded filename (C:/, not /C:/).
 	uri := url.URL{Path: filepath.ToSlash(absolute)}
 	params := url.Values{"mode": {"ro"}, "_pragma": {"busy_timeout(5000)", "foreign_keys(1)"}}
 	if writable {
@@ -72,6 +87,11 @@ func open(path string, writable bool) (*sql.DB, error) {
 		params.Set("_txlock", "immediate")
 	}
 	return sql.Open("sqlite3", "file:"+uri.EscapedPath()+"?"+params.Encode())
+}
+
+// OpenWritable opens a writable SQLite database.
+func OpenWritable(path string) (*sql.DB, error) {
+	return open(path, true)
 }
 
 func ensureVersion(ctx context.Context, tx *sql.Tx, initialize bool) error {
@@ -220,4 +240,133 @@ func Export(ctx context.Context, path string, runID int64, w io.Writer) error {
 		}
 	}
 	return rows.Err()
+}
+
+// EnsureScanSchema creates the scan version tracking tables if they don't exist.
+func EnsureScanSchema(ctx context.Context, db *sql.DB) error {
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := ensureVersion(ctx, tx, true); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, scanMigration); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// GetOrCreateScanVersion returns the current scan version, creating it if needed.
+// If version is 0, it returns the max existing version + 1.
+func GetOrCreateScanVersion(ctx context.Context, db *sql.DB, requested int64) (int64, error) {
+	var maxVer int64
+	if err := db.QueryRowContext(ctx, "SELECT COALESCE(MAX(version), 0) FROM scan_versions").Scan(&maxVer); err != nil {
+		return 0, err
+	}
+	if requested > 0 {
+		if requested <= maxVer {
+			return requested, nil
+		}
+	}
+	newVer := maxVer + 1
+	if requested > 0 {
+		newVer = requested
+	}
+	_, err := db.ExecContext(ctx, "INSERT INTO scan_versions(version) VALUES (?)", newVer)
+	if err != nil {
+		return 0, err
+	}
+	return newVer, nil
+}
+
+// GetScannedIPs returns the set of IPs already scanned for a given version.
+func GetScannedIPs(ctx context.Context, db *sql.DB, version int64) ([]string, error) {
+	rows, err := db.QueryContext(ctx, "SELECT ip FROM scanned_ips WHERE version = ?", version)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var ips []string
+	for rows.Next() {
+		var ip string
+		if err := rows.Scan(&ip); err != nil {
+			return nil, err
+		}
+		ips = append(ips, ip)
+	}
+	return ips, rows.Err()
+}
+
+// MarkScanned records that an IP has been scanned for a given version.
+func MarkScanned(ctx context.Context, db *sql.DB, version int64, ip string) error {
+	_, err := db.ExecContext(ctx, "INSERT OR IGNORE INTO scanned_ips(version, ip) VALUES (?, ?)", version, ip)
+	return err
+}
+
+// SetScanVersion sets the current scan version.
+func SetScanVersion(ctx context.Context, db *sql.DB, version int64) error {
+	_, err := db.ExecContext(ctx, "INSERT OR IGNORE INTO scan_versions(version) VALUES (?)", version)
+	return err
+}
+
+// ImportScan imports scan results into the database as observations.
+func ImportScan(ctx context.Context, db *sql.DB, version int64, targetIP string, events []schema.Event) error {
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := ensureVersion(ctx, tx, true); err != nil {
+		return err
+	}
+
+	// Create a run entry
+	var runID int64
+	if err := tx.QueryRowContext(ctx, "UPDATE run_sequence SET last_id = last_id + 1 WHERE singleton = 1 RETURNING last_id").Scan(&runID); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, "INSERT INTO runs(id) VALUES (?)", runID); err != nil {
+		return err
+	}
+
+	insert, err := tx.PrepareContext(ctx, "INSERT INTO observations(digest, payload) VALUES (?, ?) ON CONFLICT(digest) DO NOTHING")
+	if err != nil {
+		return err
+	}
+	defer insert.Close()
+
+	link, err := tx.PrepareContext(ctx, "INSERT INTO run_observations SELECT ?, ?, id FROM observations WHERE digest = ?")
+	if err != nil {
+		return err
+	}
+	defer link.Close()
+
+	// Mark IP as scanned
+	if _, err := tx.ExecContext(ctx, "INSERT OR IGNORE INTO scanned_ips(version, ip) VALUES (?, ?)", version, targetIP); err != nil {
+		return err
+	}
+
+	position := 0
+	for _, ev := range events {
+		data, err := json.Marshal(ev)
+		if err != nil {
+			return err
+		}
+		data = append(data, '\n')
+		digest := sha256.Sum256(data)
+		result, err := insert.ExecContext(ctx, digest[:], data)
+		if err != nil {
+			return err
+		}
+		rowsAffected, _ := result.RowsAffected()
+		if rowsAffected > 0 {
+			position++
+			if _, err := link.ExecContext(ctx, runID, position, digest[:]); err != nil {
+				return err
+			}
+		}
+	}
+	return tx.Commit()
 }

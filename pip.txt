@@ -1,0 +1,8 @@
+pipeline is 
+1. take targets.txt and subtract noscan.conf to generate master target list. 
+2. select a totally random target that hasnt been scanned on this scan version 
+3. scan it using raw,jarm,plugins,top 100 ports,etc while enumerating services and secrets
+4. save results including discovered services and secrets to sqlite idempotent with scan version to sqlite
+5. repeat until all targets are scanned 
+6. increment scan version 
+7. go to 2.
