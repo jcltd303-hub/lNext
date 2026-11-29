@@ -1,5 +1,5 @@
 # l9next 0.1.0
-Dependency-free Go prototype for offline processing of authorized asset inventory observations. No network connections are made. This is not a drop-in replacement for the LeakIX suite.
+Go CLI for offline processing of authorized asset inventory observations. No network connections are made. This is not a drop-in replacement for the LeakIX suite.
 
 ## Build
 Requires Go 1.23 or later.
@@ -20,7 +20,7 @@ Requires Go 1.23 or later.
 All processing commands accept --input and --output (default standard streams). File output is staged and renamed on success. Unknown event fields are preserved as raw JSON values during normalization. A single record is limited to 16 MiB; unique domain extraction keeps a set in memory. Hostport conversion emits a compact event with a string port and either ip or host. Its endpoint fields have been compared to pinned upstream output.
 
 ## Status
-See PARITY.md and docs/upstream-audit.md for reference pins, fixture reproduction and compatibility deviations. No upstream code is bundled. Network discovery, active identification and inspection, plugin execution, database storage, Python bindings and other codecs are not implemented. CI configuration is provided but remote CI has not run.
+See PARITY.md and docs/upstream-audit.md for reference pins, fixture reproduction and compatibility deviations. No upstream code is bundled. Network discovery, active identification and inspection, plugin execution, Python bindings and other codecs are not implemented. CI configuration is provided but remote CI has not run.
 
 ## Stream controls
 
@@ -47,3 +47,21 @@ flags override the corresponding `L9NEXT_INPUT`, `L9NEXT_OUTPUT`,
 `L9NEXT_MAX_RECORD_BYTES`, and `L9NEXT_MALFORMED` environment values.
 Environment values override the configuration file. An explicit empty
 `--config` disables the environment-provided file.
+
+## SQLite observations
+
+    ./l9 import --db inventory.sqlite < testdata/services.jsonl
+    ./l9 export --db inventory.sqlite
+    ./l9 export --db inventory.sqlite --run 1
+
+Import validates JSON objects, preserves the line contents, and atomically
+commits one run and its observations. SQLite stores one copy of each
+byte-identical record. Export defaults to unique records in insertion order.
+Exporting one run restores its input order and duplicates. Blank lines and
+line terminators are omitted from storage. The JSON import summary is emitted
+after commit, so a summary write failure can occur after records are durable.
+
+SQLite uses the pinned ncruces Go driver and embedded SQLite WASM. It works
+with the existing Go toolchain and requires neither CGO nor a system SQLite
+installation. The versioned store recognizes its SQLite application ID and
+rejects unrelated databases. New database files use mode 0600 where supported.

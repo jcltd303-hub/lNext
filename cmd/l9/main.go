@@ -2,14 +2,17 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
 	"os"
 	"os/signal"
+	"path/filepath"
 
 	"l9next/internal/codec"
 	"l9next/internal/inventory"
+	"l9next/internal/store"
 	"l9next/internal/stream"
 )
 
@@ -19,7 +22,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 
 func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: l9 <convert|normalize|domains|certificates|report|version|transform> [flags]")
+		return fmt.Errorf("usage: l9 <convert|normalize|domains|certificates|report|version|transform|import|export> [flags]")
 	}
 	cmd := args[0]
 	if cmd == "version" {
@@ -35,6 +38,8 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 	malformed := f.String("malformed", "error", "malformed input policy: error or skip")
 	unique := false
 	from, to := "", ""
+	var database string
+	var runID int64
 	switch cmd {
 	case "domains":
 		f.BoolVar(&unique, "unique", false, "sort and deduplicate")
@@ -56,6 +61,11 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 			}
 		}
 	case "normalize", "certificates", "report":
+	case "import", "export":
+		f.StringVar(&database, "db", "", "SQLite inventory file (required)")
+		if cmd == "export" {
+			f.Int64Var(&runID, "run", 0, "export a single run (0 exports unique observations)")
+		}
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
@@ -85,6 +95,14 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 	if err := ctx.Err(); err != nil {
 		return err
 	}
+	if cmd == "import" || cmd == "export" {
+		if database == "" || database == "-" {
+			return fmt.Errorf("a SQLite file is required via --db")
+		}
+		if sameFile(database, *input) || sameFile(database, *output) {
+			return fmt.Errorf("database must differ from input and output")
+		}
+	}
 	var process func(io.Reader, io.Writer) error
 	switch cmd {
 	case "normalize", "convert", "transform":
@@ -100,6 +118,19 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 		process = func(r io.Reader, w io.Writer) error {
 			return inventory.Extract(r, w, opts, unique)
 		}
+	case "import":
+		process = func(r io.Reader, w io.Writer) error {
+			result, err := store.Import(ctx, database, r, opts)
+			if err != nil {
+				return err
+			}
+			return json.NewEncoder(w).Encode(result)
+		}
+	case "export":
+		if *input != "-" || runID < 0 {
+			return fmt.Errorf("export requires no input file and a nonnegative run ID")
+		}
+		process = func(_ io.Reader, w io.Writer) error { return store.Export(ctx, database, runID, w) }
 	case "certificates":
 		process = func(r io.Reader, w io.Writer) error { return inventory.Certificates(r, w, opts) }
 	case "report":
@@ -124,6 +155,20 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 		return ctx.Err()
 	})
 }
+func sameFile(a, b string) bool {
+	if a == "-" || b == "-" {
+		return false
+	}
+	leftPath, leftPathErr := filepath.Abs(a)
+	rightPath, rightPathErr := filepath.Abs(b)
+	if leftPathErr == nil && rightPathErr == nil && leftPath == rightPath {
+		return true
+	}
+	left, leftErr := os.Stat(a)
+	right, rightErr := os.Stat(b)
+	return leftErr == nil && rightErr == nil && os.SameFile(left, right)
+}
+
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()

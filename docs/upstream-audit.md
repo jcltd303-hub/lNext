@@ -5,7 +5,7 @@ latest commit activity at those pins, licenses, dependency manifests, and the pu
 entry points relevant to the offline CLI. Commit dates describe observed activity.
 They do not establish support or abandonment. All seven pinned LICENSE files are MIT.
 No upstream source is bundled. The fixture generator builds upstream separately
-with its own dependencies. The l9next module remains dependency-free.
+with its own dependencies. The upstream build dependencies stay separate from l9next.
 
 | Repository | Contract and notable dependencies |
 |---|---|

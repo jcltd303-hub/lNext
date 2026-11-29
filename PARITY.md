@@ -11,7 +11,7 @@
 | 6 Fingerprint | Partial | Existing TLS metadata extraction only; no active fingerprinting |
 | 7 Inspect | Not implemented | No inspection engine |
 | 8 Plugins | Not implemented | No plugin SDK or execution |
-| 9 Storage | Not implemented | JSONL file output only; no SQLite |
+| 9 Storage | Partial | SQLite schema v1, transactional runs, raw import/export and deduplication; entity modeling, retention and backup outstanding |
 | 10 CLI | Partial | Six baseline commands and an offline transform alias; JSON configuration and environment overrides available |
 | 11 Observability | Partial | Port/event count report only |
 | 12 Testing | Partial | Offline reference fixtures and differential tests for hostport and schema behavior |

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -94,5 +95,22 @@ func TestConfigRejectsInvalidDocuments(t *testing.T) {
 		if err == nil || stdout.Len() != 0 {
 			t.Fatalf("expected config failure, got %v and %q", err, &stdout)
 		}
+	}
+}
+
+func TestSQLiteCLI(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "inventory.sqlite")
+	events := []byte("{\"private\":true}\n")
+	result := jsonRecords(t, convertFixture(t, events, "import", "--db", path))
+	if len(result) != 1 || result[0]["records"].(json.Number) != "1" {
+		t.Fatalf("got %v", result)
+	}
+	out := convertFixture(t, nil, "export", "--db", path)
+	if !bytes.Equal(out, events) {
+		t.Fatalf("got %q, want %q", out, events)
+	}
+	var stdout, stderr bytes.Buffer
+	if err := run([]string{"export", "--db", path, "--output", path}, strings.NewReader(""), &stdout, &stderr); err == nil {
+		t.Fatal("expected database and export destination conflict")
 	}
 }
