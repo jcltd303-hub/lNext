@@ -32,11 +32,12 @@ Baseline: offline prototype v0.1.0. Check boxes only with reproducible evidence.
 - [x] Add run summaries, diagnostics and local processing metrics.
 
 ## P3: Validation and releases
-- [ ] Run differential tests for each supported upstream contract using pinned versions and offline fixtures.
-- [ ] Add CLI exit-code and stdin/stdout/stderr contract tests.
-- [ ] Benchmark offline processing and document memory use.
-- [ ] Validate CI on supported OS/architectures; add release checksums, SBOM and reproducible build instructions.
-- [ ] Publish migration guide and parity report; distinguish supported, partial, excluded and unverified features.
+- [x] Run differential tests for each supported upstream contract using pinned versions and offline fixtures.
+- [x] Add CLI exit-code and stdin/stdout/stderr contract tests.
+- [x] Benchmark offline processing and document memory use.
+- [ ] Confirm hosted CI on supported OS/architectures and publish a release.
+- [x] Add a platform verification matrix, release checksums, module SBOM, and reproducible build instructions.
+- [x] Document migration and parity in the repository, including supported, partial, excluded and unverified features.
 
 ## Explicit exclusions
 Unrestricted random Internet scanning, intrusive inspection and live exploitation are not part of the implementation. Discovery/fingerprinting compatibility is limited to importing and processing existing observations and isolated fixtures. Do not count excluded features as implemented. Literal full-suite operational parity is not a release claim.

@@ -13,7 +13,7 @@ import (
 
 func TestImportDeduplicateAndExport(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "inventory ? #.sqlite")
+	path := filepath.Join(t.TempDir(), "inventory # %.sqlite")
 	record := `  {"unknown":{"number":9007199254740993}} `
 	first, err := Import(ctx, path, strings.NewReader(record+"\n\n"+record+"\n"), stream.Options{})
 	if err != nil || first.Records != 2 || first.New != 1 {

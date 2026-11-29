@@ -2,8 +2,10 @@ package codec
 
 import (
 	"bytes"
+	"io"
 	"l9next/internal/schema"
 	"l9next/internal/stream"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -67,5 +69,25 @@ func TestL9ToHostport(t *testing.T) {
 		if (err != nil) != (tc.want == "") || out.String() != tc.want {
 			t.Errorf("%s: got %q, %v; want %q", tc.input, &out, err, tc.want)
 		}
+	}
+}
+
+func BenchmarkNormalize(b *testing.B) {
+	const record = `{"ip":"192.0.2.1","port":"443","ssl":{"certificate":{"domain":["example.test"]}},"unknown":{"x":[1,2,3]}}` + "\n"
+	convert, err := Conversion("l9", "l9", stream.Options{})
+	if err != nil {
+		b.Fatal(err)
+	}
+	for _, size := range []int{100, 10000} {
+		input := strings.Repeat(record, size)
+		b.Run(strconv.Itoa(size), func(b *testing.B) {
+			b.ReportAllocs()
+			b.SetBytes(int64(len(input)))
+			for i := 0; i < b.N; i++ {
+				if err := convert(strings.NewReader(input), io.Discard); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
 	}
 }

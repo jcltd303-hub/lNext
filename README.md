@@ -114,3 +114,9 @@ before writing the event. The CLI loads compiled offline parsers only.
 Line-based input commands accept `--metrics` to emit one JSON summary on
 stderr with record counts, elapsed milliseconds and final status. Blank and
 comment lines are excluded. Diagnostics precede the summary when present.
+
+## Compatibility and releases
+
+See the [migration guide](docs/migration.md) for offline command mappings and
+wire-format differences, and [release verification](docs/release.md) for
+building and checking release candidates.

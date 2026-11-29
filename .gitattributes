@@ -1,1 +1,2 @@
+testdata/upstream/* text eol=lf
 testdata/upstream/l9-human.reference.txt whitespace=-blank-at-eof
