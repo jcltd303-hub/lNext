@@ -126,13 +126,7 @@ func runScan(
 	}
 	if len(portList) == 0 {
 		return fmt.Errorf("at least one port must be specified")
-	}
-
-	// Raw SYN scanning is not implemented in this build; fail fast instead of
-	// silently degrading to a connect scan.
-	if raw {
-		return discover.ErrRawUnsupported
-	}
+}
 
 	// Main scan loop
 	for {
