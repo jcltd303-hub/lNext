@@ -17,7 +17,7 @@ Baseline: offline prototype v0.1.0. Check boxes only with reproducible evidence.
 - [x] Add differential fixtures and implement remaining human, dnsx and SX directions.
 - [x] Add bounded streaming, cancellation, record limits, malformed-input policies and diagnostics.
 - [x] Add CLI compatibility aliases for supported offline conversions.
-- [ ] Add configuration and environment overrides.
+- [x] Add configuration and environment overrides.
 - [ ] Add schema version adapters, JSON Schema validation and Python serialization compatibility fixtures.
 - [x] Test empty, malformed, oversized, Unicode and unknown-field records; add fuzz and race coverage.
 

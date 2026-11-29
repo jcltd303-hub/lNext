@@ -40,3 +40,10 @@ Supported offline conversion pairs involve L9 and one of `hostport`, `url`,
 reads open ports from grepable records. Masscan input reads
 `Discovered open port …` messages. See the compatibility matrix for the
 tested projections and constraints.
+
+Processing commands accept `--config FILE` (or `L9NEXT_CONFIG`). The JSON
+keys are `input`, `output`, `max_record_bytes`, and `malformed`. Explicit
+flags override the corresponding `L9NEXT_INPUT`, `L9NEXT_OUTPUT`,
+`L9NEXT_MAX_RECORD_BYTES`, and `L9NEXT_MALFORMED` environment values.
+Environment values override the configuration file. An explicit empty
+`--config` disables the environment-provided file.

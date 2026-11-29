@@ -63,3 +63,36 @@ func TestTransformAlias(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 }
+
+func TestConfigPrecedence(t *testing.T) {
+	dir := t.TempDir()
+	configPath := filepath.Join(dir, "config.json")
+	if err := os.WriteFile(configPath, []byte(`{"input":"unused","malformed":"skip","max_record_bytes":1}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("L9NEXT_CONFIG", configPath)
+	t.Setenv("L9NEXT_INPUT", "also-unused")
+	t.Setenv("L9NEXT_MAX_RECORD_BYTES", "64")
+	t.Setenv("L9NEXT_MALFORMED", "invalid")
+	t.Setenv("L9NEXT_OUTPUT", "-")
+	var stdout, stderr bytes.Buffer
+	err := run([]string{"transform", "-s", "-", "--malformed", "skip"}, strings.NewReader("bad\nexample.test:80\n"), &stdout, &stderr)
+	if err != nil || stdout.String() != "{\"host\":\"example.test\",\"port\":\"80\"}\n" ||
+		!strings.HasPrefix(stderr.String(), "line 1:") {
+		t.Fatalf("stdout %q, stderr %q, err %v", &stdout, &stderr, err)
+	}
+}
+
+func TestConfigRejectsInvalidDocuments(t *testing.T) {
+	for _, input := range []string{`{"unknown":true}`, `{}{}`, `null`, strings.Repeat(" ", configLimit+1)} {
+		path := filepath.Join(t.TempDir(), "config.json")
+		if err := os.WriteFile(path, []byte(input), 0600); err != nil {
+			t.Fatal(err)
+		}
+		var stdout, stderr bytes.Buffer
+		err := run([]string{"normalize", "--config", path}, strings.NewReader("{}"), &stdout, &stderr)
+		if err == nil || stdout.Len() != 0 {
+			t.Fatalf("expected config failure, got %v and %q", err, &stdout)
+		}
+	}
+}

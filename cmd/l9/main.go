@@ -28,6 +28,7 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 	}
 	f := flag.NewFlagSet(cmd, flag.ContinueOnError)
 	f.SetOutput(stderr)
+	configPath := f.String("config", "", "path to JSON configuration")
 	input := f.String("input", "-", "input file or - for stdin")
 	output := f.String("output", "-", "output file or - for stdout")
 	limit := f.Int("max-record-bytes", 0, "record buffer limit (0 uses codec default)")
@@ -63,6 +64,9 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 	}
 	if f.NArg() != 0 {
 		return fmt.Errorf("unexpected positional arguments")
+	}
+	if err := applyConfig(f, *configPath, os.LookupEnv); err != nil {
+		return err
 	}
 	if *limit < 0 || *limit > 16<<20 {
 		return fmt.Errorf("max-record-bytes must be between 0 and 16777216")

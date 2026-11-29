@@ -3,7 +3,7 @@
 | Phase | Status | Evidence / remaining work |
 |---|---|---|
 | 0 Audit | Verified | Seven source pins, dependency and license review, and machine-readable compatibility matrix in docs/ |
-| 1 Foundation | Partial | Schema, codec, and stream packages share one Go CLI; configuration outstanding |
+| 1 Foundation | Partial | Schema, codec, and stream packages share one Go CLI; JSON configuration and environment overrides available |
 | 2 Schema | Partial | Go and Python probes verify port, null, empty and extension behavior; see docs/upstream-audit.md |
 | 3 Codec | Partial | Hostport, URL, grepable Nmap and Masscan discovery text compared in both directions on shared fixtures; human, dnsx and SX compared on shared fixtures; tbicore absent at the upstream pin |
 | 4 Runtime | Partial | Bounded streaming, cooperative cancellation, fail/skip parsing, and staged file output; no job scheduler |
@@ -12,7 +12,7 @@
 | 7 Inspect | Not implemented | No inspection engine |
 | 8 Plugins | Not implemented | No plugin SDK or execution |
 | 9 Storage | Not implemented | JSONL file output only; no SQLite |
-| 10 CLI | Partial | Six baseline commands and an offline transform alias; configuration outstanding |
+| 10 CLI | Partial | Six baseline commands and an offline transform alias; JSON configuration and environment overrides available |
 | 11 Observability | Partial | Port/event count report only |
 | 12 Testing | Partial | Offline reference fixtures and differential tests for hostport and schema behavior |
 | 13 Release | Partial | Local build and CI configuration; no signed or published release |
