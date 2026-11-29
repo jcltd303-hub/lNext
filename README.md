@@ -21,3 +21,16 @@ All processing commands accept --input and --output (default standard streams). 
 
 ## Status
 See PARITY.md and docs/upstream-audit.md for reference pins, fixture reproduction and compatibility deviations. No upstream code is bundled. Network discovery, active identification and inspection, plugin execution, database storage, Python bindings and other codecs are not implemented. CI configuration is provided but remote CI has not run.
+
+## Stream controls
+
+`--max-record-bytes` changes the scanner buffer bound. Defaults are 16 MiB
+for L9 and 64 KiB for hostport. The line terminator must fit in the
+buffer. `--malformed skip` reports malformed input records on stderr and
+continues with the next line. Scanner errors, oversized records, invalid
+output data and write failures stop processing. Cancellation is checked
+between records and before renaming staged output. A blocked reader must
+return before a cancellation check can run.
+
+`transform -i FORMAT -o FORMAT` accepts the supported offline conversions
+with l9filter-style file flag aliases `-s` and `-f`.

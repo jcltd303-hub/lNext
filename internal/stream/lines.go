@@ -3,22 +3,62 @@ package stream
 
 import (
 	"bufio"
+	"context"
 	"fmt"
 	"io"
 )
 
-// Lines visits each physical line in order, with a scanner buffer bounded by limit.
-func Lines(r io.Reader, limit int, visit func([]byte) error) error {
+// Options applies to one input stream. A zero Limit uses the codec default.
+type Options struct {
+	Context     context.Context
+	Limit       int
+	OnMalformed func(error) error
+}
+
+// DecodeLines parses bounded records and visits each accepted one in order.
+// Parse errors can be skipped. Read and visitor errors always stop processing.
+func DecodeLines[T any](r io.Reader, opts Options, defaultLimit int, parse func([]byte) (T, bool, error), visit func(T) error) error {
+	ctx := opts.Context
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	limit := opts.Limit
+	if limit == 0 {
+		limit = defaultLimit
+	}
+	if limit < 0 {
+		return fmt.Errorf("record limit must be positive")
+	}
 	scanner := bufio.NewScanner(r)
 	scanner.Buffer(make([]byte, min(64<<10, limit)), limit)
-	line := 1
-	for ; scanner.Scan(); line++ {
-		if err := visit(scanner.Bytes()); err != nil {
-			return fmt.Errorf("line %d: %w", line, err)
+	for line := 1; ; line++ {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if !scanner.Scan() {
+			if err := scanner.Err(); err != nil {
+				return fmt.Errorf("line %d: %w", line, err)
+			}
+			return ctx.Err()
+		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		value, present, err := parse(scanner.Bytes())
+		if err != nil {
+			err = fmt.Errorf("line %d: %w", line, err)
+			if opts.OnMalformed == nil {
+				return err
+			}
+			if err := opts.OnMalformed(err); err != nil {
+				return err
+			}
+			continue
+		}
+		if present {
+			if err := visit(value); err != nil {
+				return fmt.Errorf("line %d: %w", line, err)
+			}
 		}
 	}
-	if err := scanner.Err(); err != nil {
-		return fmt.Errorf("line %d: %w", line, err)
-	}
-	return nil
 }

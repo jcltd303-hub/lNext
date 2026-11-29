@@ -3,6 +3,7 @@ package codec
 import (
 	"bytes"
 	"l9next/internal/schema"
+	"l9next/internal/stream"
 	"strings"
 	"testing"
 )
@@ -11,7 +12,7 @@ const fixture = `{"ip":"192.0.2.1","port":"443","extension":{"a":1},"ssl":{"cert
 {"ip":"192.0.2.2","port":21,"ssl":null}`
 
 func TestNormalize(t *testing.T) {
-	Normalize, _ := Conversion("l9", "l9")
+	Normalize, _ := Conversion("l9", "l9", stream.Options{})
 	var b bytes.Buffer
 	if err := Normalize(strings.NewReader(fixture), &b); err != nil {
 		t.Fatal(err)
@@ -21,7 +22,7 @@ func TestNormalize(t *testing.T) {
 	}
 }
 func TestHostports(t *testing.T) {
-	Hostports, _ := Conversion("hostport", "l9")
+	Hostports, _ := Conversion("hostport", "l9", stream.Options{})
 	var b bytes.Buffer
 	if err := Hostports(strings.NewReader("192.0.2.1:443\n[2001:db8::1]:21\n"), &b); err != nil {
 		t.Fatal(err)
@@ -34,7 +35,7 @@ func TestHostports(t *testing.T) {
 	}
 }
 func TestMalformed(t *testing.T) {
-	if ReadL9(strings.NewReader("null"), func(schema.Event) error { return nil }) == nil {
+	if ReadL9(strings.NewReader("null"), stream.Options{}, func(schema.Event) error { return nil }) == nil {
 		t.Fatal("null accepted")
 	}
 }
@@ -42,12 +43,12 @@ func FuzzRead(f *testing.F) {
 	f.Add(fixture)
 	f.Add("null")
 	f.Fuzz(func(t *testing.T, s string) {
-		_ = ReadL9(strings.NewReader(s), func(schema.Event) error { return nil })
+		_ = ReadL9(strings.NewReader(s), stream.Options{}, func(schema.Event) error { return nil })
 	})
 }
 
 func TestL9ToHostport(t *testing.T) {
-	convert, err := Conversion("l9", "hostport")
+	convert, err := Conversion("l9", "hostport", stream.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}

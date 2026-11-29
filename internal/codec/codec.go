@@ -7,10 +7,11 @@ import (
 	"io"
 
 	"l9next/internal/schema"
+	"l9next/internal/stream"
 )
 
 type format struct {
-	read  func(io.Reader, func(schema.Event) error) error
+	read  func(io.Reader, stream.Options, func(schema.Event) error) error
 	write func(io.Writer) func(schema.Event) error
 }
 
@@ -20,13 +21,13 @@ var formats = map[string]format{
 }
 
 // Conversion resolves codec directions before the caller opens any files.
-func Conversion(from, to string) (func(io.Reader, io.Writer) error, error) {
+func Conversion(from, to string, opts stream.Options) (func(io.Reader, io.Writer) error, error) {
 	input, output := formats[from], formats[to]
 	if input.read == nil || output.write == nil || (from == "hostport" && to == "hostport") {
 		return nil, fmt.Errorf("unsupported conversion")
 	}
 	return func(r io.Reader, w io.Writer) error {
-		return input.read(r, output.write(w))
+		return input.read(r, opts, output.write(w))
 	}, nil
 }
 

@@ -14,10 +14,11 @@ Baseline: offline prototype v0.1.0. Check boxes only with reproducible evidence.
 - [x] Split schema, codecs and runtime into packages with explicit contracts.
 - [x] Add a codec registry and audit Nmap, Masscan, URL, human, dnsx, SX and tbicore directions.
 - [ ] Add differential fixtures and implement remaining supported offline codec directions.
-- [ ] Add bounded streaming, cancellation, record limits, malformed-input policies and diagnostics.
-- [ ] Add configuration, environment overrides, and CLI compatibility aliases for supported offline commands.
+- [x] Add bounded streaming, cancellation, record limits, malformed-input policies and diagnostics.
+- [x] Add CLI compatibility aliases for supported offline conversions.
+- [ ] Add configuration and environment overrides.
 - [ ] Add schema version adapters, JSON Schema validation and Python serialization compatibility fixtures.
-- [ ] Test empty, malformed, oversized, Unicode and unknown-field records; add fuzz and race coverage.
+- [x] Test empty, malformed, oversized, Unicode and unknown-field records; add fuzz and race coverage.
 
 ## P2: Inventory and reporting
 - [ ] Add SQLite storage with migrations, transactions and explicit dependency decision.

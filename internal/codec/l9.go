@@ -9,15 +9,12 @@ import (
 )
 
 // ReadL9 reads one JSON object per nonblank line.
-func ReadL9(r io.Reader, visit func(schema.Event) error) error {
-	return stream.Lines(r, 16<<20, func(line []byte) error {
+func ReadL9(r io.Reader, opts stream.Options, visit func(schema.Event) error) error {
+	return stream.DecodeLines(r, opts, 16<<20, func(line []byte) (schema.Event, bool, error) {
 		if len(bytes.TrimSpace(line)) == 0 {
-			return nil
+			return nil, false, nil
 		}
 		event, err := schema.Parse(line)
-		if err != nil {
-			return err
-		}
-		return visit(event)
-	})
+		return event, true, err
+	}, visit)
 }

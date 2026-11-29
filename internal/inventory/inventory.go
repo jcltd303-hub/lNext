@@ -9,6 +9,7 @@ import (
 
 	"l9next/internal/codec"
 	"l9next/internal/schema"
+	"l9next/internal/stream"
 )
 
 func Domains(e schema.Event) ([]string, error) {
@@ -30,9 +31,9 @@ func Port(e schema.Event) string {
 	}
 	return string(e["port"])
 }
-func Extract(r io.Reader, w io.Writer, unique bool) error {
+func Extract(r io.Reader, w io.Writer, opts stream.Options, unique bool) error {
 	seen := map[string]bool{}
-	err := codec.ReadL9(r, func(e schema.Event) error {
+	err := codec.ReadL9(r, opts, func(e schema.Event) error {
 		ds, err := Domains(e)
 		if err != nil {
 			return err
@@ -68,10 +69,10 @@ func Extract(r io.Reader, w io.Writer, unique bool) error {
 	}
 	return nil
 }
-func Report(r io.Reader, w io.Writer) error {
+func Report(r io.Reader, w io.Writer, opts stream.Options) error {
 	counts := map[string]int{}
 	n := 0
-	err := codec.ReadL9(r, func(e schema.Event) error {
+	err := codec.ReadL9(r, opts, func(e schema.Event) error {
 		n++
 		p := Port(e)
 		if p == "" {
@@ -90,9 +91,9 @@ func Report(r io.Reader, w io.Writer) error {
 		Ports  map[string]int `json:"ports"`
 	}{n, counts})
 }
-func Certificates(r io.Reader, w io.Writer) error {
+func Certificates(r io.Reader, w io.Writer, opts stream.Options) error {
 	enc := json.NewEncoder(w)
-	return codec.ReadL9(r, func(e schema.Event) error {
+	return codec.ReadL9(r, opts, func(e schema.Event) error {
 		var tls map[string]json.RawMessage
 		if b, ok := e["ssl"]; ok {
 			if err := json.Unmarshal(b, &tls); err != nil {

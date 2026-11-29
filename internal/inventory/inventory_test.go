@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+
+	"l9next/internal/stream"
 )
 
 const fixture = `{"ip":"192.0.2.1","port":"443","extension":{"a":1},"ssl":{"certificate":{"domain":["b.example","a.example","b.example"]}}}
@@ -12,13 +14,13 @@ const fixture = `{"ip":"192.0.2.1","port":"443","extension":{"a":1},"ssl":{"cert
 
 func TestDomains(t *testing.T) {
 	var b bytes.Buffer
-	if err := Extract(strings.NewReader(fixture), &b, true); err != nil || b.String() != "a.example\nb.example\n" {
+	if err := Extract(strings.NewReader(fixture), &b, stream.Options{}, true); err != nil || b.String() != "a.example\nb.example\n" {
 		t.Fatalf("%v %s", err, b.String())
 	}
 }
 func TestReport(t *testing.T) {
 	var b bytes.Buffer
-	if err := Report(strings.NewReader(fixture), &b); err != nil {
+	if err := Report(strings.NewReader(fixture), &b, stream.Options{}); err != nil {
 		t.Fatal(err)
 	}
 	var r struct {
@@ -31,7 +33,7 @@ func TestReport(t *testing.T) {
 }
 func TestCertificates(t *testing.T) {
 	var b bytes.Buffer
-	if err := Certificates(strings.NewReader(fixture), &b); err != nil || strings.Count(b.String(), "\n") != 1 {
+	if err := Certificates(strings.NewReader(fixture), &b, stream.Options{}); err != nil || strings.Count(b.String(), "\n") != 1 {
 		t.Fatalf("%v %s", err, b.String())
 	}
 }

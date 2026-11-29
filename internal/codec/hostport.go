@@ -12,18 +12,18 @@ import (
 	"l9next/internal/stream"
 )
 
-func readHostport(r io.Reader, visit func(schema.Event) error) error {
-	return stream.Lines(r, 64<<10, func(record []byte) error {
+func readHostport(r io.Reader, opts stream.Options, visit func(schema.Event) error) error {
+	return stream.DecodeLines(r, opts, 64<<10, func(record []byte) (schema.Event, bool, error) {
 		line := strings.TrimSpace(string(record))
 		if line == "" || strings.HasPrefix(line, "#") {
-			return nil
+			return nil, false, nil
 		}
 		host, port, err := net.SplitHostPort(line)
 		if err != nil {
-			return err
+			return nil, false, err
 		}
 		if !validEndpoint(host, port) {
-			return errors.New("invalid endpoint")
+			return nil, false, errors.New("invalid endpoint")
 		}
 		key := "host"
 		if net.ParseIP(host) != nil {
@@ -31,8 +31,8 @@ func readHostport(r io.Reader, visit func(schema.Event) error) error {
 		}
 		hostJSON, _ := json.Marshal(host)
 		portJSON, _ := json.Marshal(port)
-		return visit(schema.Event{key: hostJSON, "port": portJSON})
-	})
+		return schema.Event{key: hostJSON, "port": portJSON}, true, nil
+	}, visit)
 }
 
 func writeHostport(w io.Writer) func(schema.Event) error {
