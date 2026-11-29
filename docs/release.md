@@ -17,10 +17,11 @@ document. The SPDX document lists modules observed in the compiled binaries,
 the Go runtime, and the embedded SQLite engine. Its timestamp comes from
 the source commit.
 
-The GitHub Actions workflow runs the Go checks on Linux, macOS and Windows
-and builds the release candidates on Linux. Local cross-compilation checks
-binary construction. Hosted CI is required to confirm execution on non-Linux
-platforms.
+The GitHub Actions workflow uses a native runner for each release target.
+It uploads the checksummed candidate and exercises import, backup, restore,
+and export with the actual release binary on each target. Local
+cross-compilation verifies binary construction. Hosted runs are required
+to verify execution on the remaining targets.
 
 ## Offline processing benchmark
 
