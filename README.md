@@ -88,3 +88,18 @@ The default `raw` profile accepts any JSON object. The schema uses JSON Schema
 2020-12 with date-time assertions and a pinned validator. It describes wire
 shape and does not emulate Go integer rounding, base64 decoding, or zero-value
 serialization.
+
+### Database maintenance
+
+    ./l9 compare --db inventory.sqlite --before 1 --after 2
+    ./l9 backup --db inventory.sqlite --backup inventory-backup.sqlite
+    ./l9 restore --db restored.sqlite --backup inventory-backup.sqlite
+    ./l9 prune --db inventory.sqlite --before 2025-01-01T00:00:00Z
+
+Comparison counts byte-identical observation sets. Retention removes runs
+strictly older than the UTC cutoff and observations absent from all retained
+runs. Backup and restore require a new destination on a filesystem that
+supports hard links. They publish a consistent SQLite snapshot without
+overwrites. The schema exposes SQL views for assets, services, certificates,
+domains, and findings, keyed back to raw observations. Schema v1 still
+exports, and the next import migrates it transactionally to v2.

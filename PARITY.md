@@ -11,7 +11,7 @@
 | 6 Fingerprint | Partial | Saved L9 TLS extraction and PEM certificate metadata; active fingerprinting excluded |
 | 7 Inspect | Not implemented | No inspection engine |
 | 8 Plugins | Not implemented | No plugin SDK or execution |
-| 9 Storage | Partial | SQLite schema v1, transactional runs, raw import/export and deduplication; entity modeling, retention and backup outstanding |
+| 9 Storage | Verified locally | SQLite schema v2, transactional runs, derived entities, raw import/export, comparison, retention, backup and restore |
 | 10 CLI | Partial | Six baseline commands and an offline transform alias; JSON configuration and environment overrides available |
 | 11 Observability | Partial | JSON port counts, redacted CSV/HTML reports and import summaries; broader metrics outstanding |
 | 12 Testing | Partial | Offline reference fixtures and differential tests for hostport and schema behavior |

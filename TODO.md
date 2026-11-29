@@ -23,9 +23,9 @@ Baseline: offline prototype v0.1.0. Check boxes only with reproducible evidence.
 
 ## P2: Inventory and reporting
 - [x] Add SQLite storage with migrations, transactions and explicit dependency decision.
-- [ ] Model assets, services, certificates, domains, observations, findings and runs; preserve raw observations.
+- [x] Model assets, services, certificates, domains, observations, findings and runs; preserve raw observations.
 - [x] Add raw observation import/export and byte-exact deduplication.
-- [ ] Add historical comparison, retention, backup and restore.
+- [x] Add historical comparison, retention, backup and restore.
 - [x] Extend certificate metadata extraction from saved observations and certificate fixtures.
 - [x] Add CSV/HTML reporting with escaping and sensitive-data redaction.
 - [ ] Add offline plugin interface for fixture-based parsing and enrichment; test isolation and error handling.

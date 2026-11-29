@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"time"
 
 	"l9next/internal/codec"
 	"l9next/internal/inventory"
@@ -22,7 +23,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 
 func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: l9 <convert|normalize|domains|certificates|report|version|transform|import|export> [flags]")
+		return fmt.Errorf("usage: l9 <convert|normalize|domains|certificates|report|version|transform|import|export|compare|prune|backup|restore> [flags]")
 	}
 	cmd := args[0]
 	if cmd == "version" {
@@ -41,7 +42,8 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 	var database string
 	var reportFormat string
 	var schemaProfile string
-	var runID int64
+	var runID, beforeRun, afterRun int64
+	var cutoff, backupFile string
 	switch cmd {
 	case "domains":
 		f.BoolVar(&unique, "unique", false, "sort and deduplicate")
@@ -68,10 +70,18 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 		f.StringVar(&reportFormat, "format", "json", "report format: json, csv, or html")
 	case "certificates":
 		f.StringVar(&from, "from", "l9", "certificate source: l9 or pem")
-	case "import", "export":
+	case "import", "export", "compare", "prune", "backup", "restore":
 		f.StringVar(&database, "db", "", "SQLite inventory file (required)")
-		if cmd == "export" {
+		switch cmd {
+		case "export":
 			f.Int64Var(&runID, "run", 0, "export a single run (0 exports unique observations)")
+		case "compare":
+			f.Int64Var(&beforeRun, "before", 0, "earlier run ID")
+			f.Int64Var(&afterRun, "after", 0, "later run ID")
+		case "prune":
+			f.StringVar(&cutoff, "before", "", "remove runs older than this RFC3339 time")
+		case "backup", "restore":
+			f.StringVar(&backupFile, "backup", "", "SQLite snapshot path")
 		}
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
@@ -102,13 +112,28 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if cmd == "import" || cmd == "export" {
+	if f.Lookup("db") != nil {
 		if database == "" || database == "-" {
 			return fmt.Errorf("a SQLite file is required via --db")
 		}
 		if sameFile(database, *input) || sameFile(database, *output) {
 			return fmt.Errorf("database must differ from input and output")
 		}
+	}
+	if cmd == "backup" || cmd == "restore" {
+		if backupFile == "" || backupFile == "-" || sameFile(database, backupFile) {
+			return fmt.Errorf("a distinct SQLite snapshot file is required via --backup")
+		}
+		if *input != "-" || *output != "-" {
+			return fmt.Errorf("backup and restore use the --db and --backup paths")
+		}
+		if cmd == "restore" {
+			return store.Snapshot(ctx, backupFile, database)
+		}
+		return store.Snapshot(ctx, database, backupFile)
+	}
+	if f.Lookup("db") != nil && cmd != "import" && *input != "-" {
+		return fmt.Errorf("%s uses no input file", cmd)
 	}
 	var process func(io.Reader, io.Writer) error
 	switch cmd {
@@ -135,10 +160,33 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 			return json.NewEncoder(w).Encode(result)
 		}
 	case "export":
-		if *input != "-" || runID < 0 {
-			return fmt.Errorf("export requires no input file and a nonnegative run ID")
+		if runID < 0 {
+			return fmt.Errorf("export requires a nonnegative run ID")
 		}
 		process = func(_ io.Reader, w io.Writer) error { return store.Export(ctx, database, runID, w) }
+	case "compare":
+		if beforeRun <= 0 || afterRun <= 0 {
+			return fmt.Errorf("compare requires positive --before and --after run IDs")
+		}
+		process = func(_ io.Reader, w io.Writer) error {
+			result, err := store.Compare(ctx, database, beforeRun, afterRun)
+			if err != nil {
+				return err
+			}
+			return json.NewEncoder(w).Encode(result)
+		}
+	case "prune":
+		at, err := time.Parse(time.RFC3339, cutoff)
+		if err != nil {
+			return fmt.Errorf("prune requires --before in RFC3339 format")
+		}
+		process = func(_ io.Reader, w io.Writer) error {
+			result, err := store.Prune(ctx, database, at)
+			if err != nil {
+				return err
+			}
+			return json.NewEncoder(w).Encode(result)
+		}
 	case "certificates":
 		switch from {
 		case "l9":

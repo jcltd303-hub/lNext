@@ -21,7 +21,7 @@ import (
 	"l9next/internal/stream"
 )
 
-const version = 1
+const version = 2
 const applicationID = 0x4c394e58 // L9NX
 
 const migration = `
@@ -90,7 +90,7 @@ func ensureVersion(ctx context.Context, tx *sql.Tx, initialize bool) error {
 	if application != 0 && application != applicationID {
 		return errors.New("database belongs to another application")
 	}
-	if found == version && application == applicationID {
+	if (found == version || (found == 1 && !initialize)) && application == applicationID {
 		return nil
 	}
 	if found == 0 && initialize {
@@ -101,7 +101,13 @@ func ensureVersion(ctx context.Context, tx *sql.Tx, initialize bool) error {
 		if occupied {
 			return errors.New("database already contains tables or other SQLite objects")
 		}
-		_, err := tx.ExecContext(ctx, migration)
+		if _, err := tx.ExecContext(ctx, migration); err != nil {
+			return err
+		}
+		found, application = 1, applicationID
+	}
+	if found == 1 && application == applicationID && initialize {
+		_, err := tx.ExecContext(ctx, modelMigration)
 		return err
 	}
 	return fmt.Errorf("unsupported database schema version %d", found)
@@ -122,12 +128,11 @@ func Import(ctx context.Context, path string, r io.Reader, opts stream.Options) 
 	if err := ensureVersion(ctx, tx, true); err != nil {
 		return ImportResult{}, err
 	}
-	created, err := tx.ExecContext(ctx, "INSERT INTO runs DEFAULT VALUES")
-	if err != nil {
+	var runID int64
+	if err := tx.QueryRowContext(ctx, "UPDATE run_sequence SET last_id = last_id + 1 WHERE singleton = 1 RETURNING last_id").Scan(&runID); err != nil {
 		return ImportResult{}, err
 	}
-	runID, err := created.LastInsertId()
-	if err != nil {
+	if _, err := tx.ExecContext(ctx, "INSERT INTO runs(id) VALUES (?)", runID); err != nil {
 		return ImportResult{}, err
 	}
 	result := ImportResult{RunID: runID}
@@ -193,12 +198,7 @@ func Export(ctx context.Context, path string, runID int64, w io.Writer) error {
 	query := "SELECT payload FROM observations ORDER BY id"
 	var args []any
 	if runID != 0 {
-		var found int64
-		err := tx.QueryRowContext(ctx, "SELECT id FROM runs WHERE id = ?", runID).Scan(&found)
-		if errors.Is(err, sql.ErrNoRows) {
-			return fmt.Errorf("run %d does not exist", runID)
-		}
-		if err != nil {
+		if err := requireRun(ctx, tx, runID); err != nil {
 			return err
 		}
 		query = "SELECT payload FROM run_observations JOIN observations ON observations.id = observation_id WHERE run_id = ? ORDER BY position"
