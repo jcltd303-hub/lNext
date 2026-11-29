@@ -28,8 +28,8 @@ Baseline: offline prototype v0.1.0. Check boxes only with reproducible evidence.
 - [x] Add historical comparison, retention, backup and restore.
 - [x] Extend certificate metadata extraction from saved observations and certificate fixtures.
 - [x] Add CSV/HTML reporting with escaping and sensitive-data redaction.
-- [ ] Add offline plugin interface for fixture-based parsing and enrichment; test isolation and error handling.
-- [ ] Add run summaries, diagnostics and local processing metrics.
+- [x] Add offline plugin interface for fixture-based parsing and enrichment; test isolation and error handling.
+- [x] Add run summaries, diagnostics and local processing metrics.
 
 ## P3: Validation and releases
 - [ ] Run differential tests for each supported upstream contract using pinned versions and offline fixtures.

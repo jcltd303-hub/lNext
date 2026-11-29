@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"l9next/internal/codec"
+	"l9next/internal/enrich"
 	"l9next/internal/inventory"
 	"l9next/internal/store"
 	"l9next/internal/stream"
@@ -23,7 +25,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 
 func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: l9 <convert|normalize|domains|certificates|report|version|transform|import|export|compare|prune|backup|restore> [flags]")
+		return fmt.Errorf("usage: l9 <convert|normalize|domains|certificates|report|version|transform|enrich|import|export|compare|prune|backup|restore> [flags]")
 	}
 	cmd := args[0]
 	if cmd == "version" {
@@ -43,8 +45,10 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 	var reportFormat string
 	var schemaProfile string
 	var runID, beforeRun, afterRun int64
-	var cutoff, backupFile string
+	var cutoff, backupFile, pluginName string
 	switch cmd {
+	case "enrich":
+		f.StringVar(&pluginName, "plugin", "certificate-domains", "offline enrichment plugin")
 	case "domains":
 		f.BoolVar(&unique, "unique", false, "sort and deduplicate")
 	case "convert", "transform":
@@ -86,6 +90,11 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
+	metrics := new(bool)
+	switch cmd {
+	case "convert", "transform", "normalize", "domains", "certificates", "report", "enrich", "import":
+		metrics = f.Bool("metrics", false, "write a JSON processing summary to stderr")
+	}
 	if err := f.Parse(args[1:]); err != nil {
 		return err
 	}
@@ -99,6 +108,12 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 		return fmt.Errorf("max-record-bytes must be between 0 and 16777216")
 	}
 	opts := stream.Options{Context: ctx, Limit: *limit}
+	if *metrics {
+		if cmd == "certificates" && from == "pem" {
+			return fmt.Errorf("metrics require line-based input")
+		}
+		opts.Counters = new(stream.Counters)
+	}
 	switch *malformed {
 	case "error":
 	case "skip":
@@ -147,6 +162,12 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 			return fmt.Errorf("unknown schema profile %q", schemaProfile)
 		}
 	case "convert", "transform":
+	case "enrich":
+		plugin, err := enrich.Lookup(pluginName)
+		if err != nil {
+			return err
+		}
+		process = func(r io.Reader, w io.Writer) error { return enrich.Run(r, w, opts, plugin) }
 	case "domains":
 		process = func(r io.Reader, w io.Writer) error {
 			return inventory.Extract(r, w, opts, unique)
@@ -218,12 +239,26 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 		defer h.Close()
 		r = h
 	}
-	return stream.Output(*output, stdout, func(w io.Writer) error {
+	start := time.Now()
+	err := stream.Output(*output, stdout, func(w io.Writer) error {
 		if err := process(r, w); err != nil {
 			return err
 		}
 		return ctx.Err()
 	})
+	if opts.Counters != nil {
+		summary := struct {
+			Command   string `json:"command"`
+			Status    string `json:"status"`
+			ElapsedMS int64  `json:"elapsed_ms"`
+			stream.Counters
+		}{cmd, "ok", time.Since(start).Milliseconds(), *opts.Counters}
+		if err != nil {
+			summary.Status = "failed"
+		}
+		err = errors.Join(err, json.NewEncoder(stderr).Encode(summary))
+	}
+	return err
 }
 func sameFile(a, b string) bool {
 	if a == "-" || b == "-" {

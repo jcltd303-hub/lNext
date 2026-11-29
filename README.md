@@ -103,3 +103,14 @@ supports hard links. They publish a consistent SQLite snapshot without
 overwrites. The schema exposes SQL views for assets, services, certificates,
 domains, and findings, keyed back to raw observations. Schema v1 still
 exports, and the next import migrates it transactionally to v2.
+
+## Offline enrichment and metrics
+
+`enrich --plugin certificate-domains` adds sorted, deduplicated DNS names
+from saved TLS observations under `l9next_enrichment`. Existing event
+fields and other enrichment entries are retained. A name collision fails
+before writing the event. The CLI loads compiled offline parsers only.
+
+Line-based input commands accept `--metrics` to emit one JSON summary on
+stderr with record counts, elapsed milliseconds and final status. Blank and
+comment lines are excluded. Diagnostics precede the summary when present.

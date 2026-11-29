@@ -130,3 +130,23 @@ func TestReportFormatsRedactEventValues(t *testing.T) {
 		t.Fatalf("unexpected HTML report: %s", html)
 	}
 }
+
+func TestEnrichAndMetrics(t *testing.T) {
+	input := strings.NewReader(`{"ssl":{"certificate":{"domain":["Example.test.","example.test","other.test"]}},"unknown":true}` + "\nnull\n")
+	var stdout, stderr bytes.Buffer
+	if err := run([]string{"enrich", "--malformed", "skip", "--metrics"}, input, &stdout, &stderr); err != nil {
+		t.Fatal(err)
+	}
+	got := jsonRecords(t, stdout.Bytes())
+	enrichment := got[0]["l9next_enrichment"].(map[string]any)["certificate-domains"].([]any)
+	if len(enrichment) != 2 || enrichment[0] != "example.test" || enrichment[1] != "other.test" || got[0]["unknown"] != true {
+		t.Fatalf("got %v", got)
+	}
+	diagnostics, metrics, _ := bytes.Cut(stderr.Bytes(), []byte("\n"))
+	summary := jsonRecords(t, metrics)[0]
+	if string(diagnostics) != "line 2: expected object" || summary["records_read"] != json.Number("2") ||
+		summary["records_accepted"] != json.Number("1") || summary["records_skipped"] != json.Number("1") ||
+		summary["status"] != "ok" {
+		t.Fatalf("unexpected diagnostics: %s", &stderr)
+	}
+}
