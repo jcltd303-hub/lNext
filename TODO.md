@@ -41,4 +41,4 @@ Baseline: offline prototype v0.1.0. Check boxes only with reproducible evidence.
 - [x] Document migration and parity in the repository, including supported, partial, excluded and unverified features.
 
 ## Explicit exclusions
-Unrestricted random Internet scanning, intrusive inspection and live exploitation are not part of the implementation. Discovery/fingerprinting compatibility is limited to importing and processing existing observations and isolated fixtures. Do not count excluded features as implemented. Literal full-suite operational parity is not a release claim.
+Unrestricted random Internet scanning needs to be prevented by strict usage of noscan.conf. full inspection and findings vetting are part of the implementation. Discovery/fingerprinting compatibility is limitless/enhanced. Literal full-suite operational parity is an explicit requirement.
