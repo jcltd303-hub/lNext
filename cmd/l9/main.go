@@ -39,6 +39,7 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 	unique := false
 	from, to := "", ""
 	var database string
+	var reportFormat string
 	var runID int64
 	switch cmd {
 	case "domains":
@@ -60,7 +61,11 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 				f.StringVar(output, name, "-", "output file or - for stdout")
 			}
 		}
-	case "normalize", "certificates", "report":
+	case "normalize":
+	case "report":
+		f.StringVar(&reportFormat, "format", "json", "report format: json, csv, or html")
+	case "certificates":
+		f.StringVar(&from, "from", "l9", "certificate source: l9 or pem")
 	case "import", "export":
 		f.StringVar(&database, "db", "", "SQLite inventory file (required)")
 		if cmd == "export" {
@@ -132,9 +137,16 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 		}
 		process = func(_ io.Reader, w io.Writer) error { return store.Export(ctx, database, runID, w) }
 	case "certificates":
-		process = func(r io.Reader, w io.Writer) error { return inventory.Certificates(r, w, opts) }
+		switch from {
+		case "l9":
+			process = func(r io.Reader, w io.Writer) error { return inventory.Certificates(r, w, opts) }
+		case "pem":
+			process = func(r io.Reader, w io.Writer) error { return inventory.PEMCertificates(r, w, opts) }
+		default:
+			return fmt.Errorf("unknown certificate source %q", from)
+		}
 	case "report":
-		process = func(r io.Reader, w io.Writer) error { return inventory.Report(r, w, opts) }
+		process = func(r io.Reader, w io.Writer) error { return inventory.Report(r, w, opts, reportFormat) }
 	}
 	if *input != "-" && *input == *output {
 		return fmt.Errorf("input and output must differ")

@@ -8,12 +8,12 @@
 | 3 Codec | Partial | Hostport, URL, grepable Nmap and Masscan discovery text compared in both directions on shared fixtures; human, dnsx and SX compared on shared fixtures; tbicore absent at the upstream pin |
 | 4 Runtime | Partial | Bounded streaming, cooperative cancellation, fail/skip parsing, and staged file output; no job scheduler |
 | 5 Discovery | Not implemented | No network discovery; import existing observations |
-| 6 Fingerprint | Partial | Existing TLS metadata extraction only; no active fingerprinting |
+| 6 Fingerprint | Partial | Saved L9 TLS extraction and PEM certificate metadata; active fingerprinting excluded |
 | 7 Inspect | Not implemented | No inspection engine |
 | 8 Plugins | Not implemented | No plugin SDK or execution |
 | 9 Storage | Partial | SQLite schema v1, transactional runs, raw import/export and deduplication; entity modeling, retention and backup outstanding |
 | 10 CLI | Partial | Six baseline commands and an offline transform alias; JSON configuration and environment overrides available |
-| 11 Observability | Partial | Port/event count report only |
+| 11 Observability | Partial | JSON port counts, redacted CSV/HTML reports and import summaries; broader metrics outstanding |
 | 12 Testing | Partial | Offline reference fixtures and differential tests for hostport and schema behavior |
 | 13 Release | Partial | Local build and CI configuration; no signed or published release |
 

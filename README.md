@@ -65,3 +65,16 @@ SQLite uses the pinned ncruces Go driver and embedded SQLite WASM. It works
 with the existing Go toolchain and requires neither CGO nor a system SQLite
 installation. The versioned store recognizes its SQLite application ID and
 rejects unrelated databases. New database files use mode 0600 where supported.
+
+## Reports and certificates
+
+`report --format csv` and `report --format html` emit aggregate counts only.
+They group invalid or nonnumeric port labels under `unknown`. Original IPs,
+hosts, event fields, and free-text labels are excluded from these formats.
+The default JSON report retains the original port label behavior.
+
+`certificates --from pem` extracts the subject, DNS names, issuer, validity
+dates, serial number, algorithms, and SHA-256 fingerprint of saved PEM
+certificates. It does not perform chain validation. The PEM bundle must fit
+`--max-record-bytes` (16 MiB by default). The default L9 mode still extracts
+certificate objects from saved events.

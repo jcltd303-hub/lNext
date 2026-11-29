@@ -20,7 +20,7 @@ func TestDomains(t *testing.T) {
 }
 func TestReport(t *testing.T) {
 	var b bytes.Buffer
-	if err := Report(strings.NewReader(fixture), &b, stream.Options{}); err != nil {
+	if err := Report(strings.NewReader(fixture), &b, stream.Options{}, "json"); err != nil {
 		t.Fatal(err)
 	}
 	var r struct {

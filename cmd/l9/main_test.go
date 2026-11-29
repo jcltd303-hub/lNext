@@ -114,3 +114,19 @@ func TestSQLiteCLI(t *testing.T) {
 		t.Fatal("expected database and export destination conflict")
 	}
 }
+
+func TestReportFormatsRedactEventValues(t *testing.T) {
+	input := []byte("{\"port\":\"0443\",\"ip\":\"192.0.2.4\",\"secret\":\"fixture token\"}\n" +
+		"{\"port\":443}\n{\"port\":\"=formula<script>\"}\n")
+	csv := convertFixture(t, input, "report", "--format", "csv")
+	if want := "port,events\n443,2\nunknown,1\n"; string(csv) != want {
+		t.Fatalf("got %q, want %q", csv, want)
+	}
+	html := string(convertFixture(t, input, "report", "--format", "html"))
+	if !strings.Contains(html, "Total observations: 3") ||
+		!strings.Contains(html, "<th scope=\"row\">443</th><td>2</td>") ||
+		strings.Contains(html, "fixture token") || strings.Contains(html, "<script>") ||
+		strings.Contains(html, "192.0.2.4") {
+		t.Fatalf("unexpected HTML report: %s", html)
+	}
+}

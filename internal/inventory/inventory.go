@@ -69,28 +69,6 @@ func Extract(r io.Reader, w io.Writer, opts stream.Options, unique bool) error {
 	}
 	return nil
 }
-func Report(r io.Reader, w io.Writer, opts stream.Options) error {
-	counts := map[string]int{}
-	n := 0
-	err := codec.ReadL9(r, opts, func(e schema.Event) error {
-		n++
-		p := Port(e)
-		if p == "" {
-			p = "unknown"
-		}
-		counts[p]++
-		return nil
-	})
-	if err != nil {
-		return err
-	}
-	enc := json.NewEncoder(w)
-	enc.SetIndent("", "  ")
-	return enc.Encode(struct {
-		Events int            `json:"events"`
-		Ports  map[string]int `json:"ports"`
-	}{n, counts})
-}
 func Certificates(r io.Reader, w io.Writer, opts stream.Options) error {
 	enc := json.NewEncoder(w)
 	return codec.ReadL9(r, opts, func(e schema.Event) error {
