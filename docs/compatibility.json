@@ -1,0 +1,123 @@
+{
+  "repositories": [
+    {
+      "repository": "LeakIX/ip4scout",
+      "commit": "46c7982059652e76402c839e6962a2eb6de4f773",
+      "commit_date": "2021-06-01",
+      "license": "MIT",
+      "activity": "Legacy source snapshot",
+      "api": "RandomCommand, ParsePortsList",
+      "cli": "random",
+      "contract": "L9 output; discovery excluded",
+      "dependencies": "go.mod and go.sum"
+    },
+    {
+      "repository": "LeakIX/l9tcpid",
+      "commit": "4253c1ca516d783cd4d979849d0f5284cd326138",
+      "commit_date": "2025-09-04",
+      "license": "MIT",
+      "activity": "Documentation update at HEAD",
+      "api": "TcpIdCommand, identifier types",
+      "cli": "service",
+      "contract": "L9 in/out; active identification excluded",
+      "dependencies": "go.mod and go.sum"
+    },
+    {
+      "repository": "LeakIX/l9explore",
+      "commit": "db12c6ffda99681c3b7e81d13178c9b616afa7b6",
+      "commit_date": "2025-09-04",
+      "license": "MIT",
+      "activity": "Documentation update at HEAD",
+      "api": "ExploreServiceCommand, LoadL9ExplorePlugins",
+      "cli": "service; also cmd/l9tools",
+      "contract": "L9 in/out; active inspection excluded",
+      "dependencies": "go.mod and go.sum"
+    },
+    {
+      "repository": "LeakIX/l9plugins",
+      "commit": "4507f35c770ab1d4108970118a7c6360285e605f",
+      "commit_date": "2021-12-09",
+      "license": "MIT",
+      "activity": "Legacy source snapshot",
+      "api": "GetTcpPlugins, GetWebPlugins",
+      "cli": null,
+      "contract": "Plugin registry; no standalone codec",
+      "dependencies": "go.mod and go.sum"
+    },
+    {
+      "repository": "LeakIX/l9filter",
+      "commit": "80f4fcd08339021f641c1aee0c08a48fca5210b4",
+      "commit_date": "2023-10-06",
+      "license": "MIT",
+      "activity": "Dependency update at HEAD",
+      "api": "TransformCommand, TransformerInterface",
+      "cli": "transform",
+      "contract": "Registered formats listed in upstream audit",
+      "dependencies": "go.mod and go.sum"
+    },
+    {
+      "repository": "LeakIX/l9format",
+      "commit": "b919bb6d14ccf237f67058d409e69e20db3406a8",
+      "commit_date": "2026-09-04",
+      "license": "MIT",
+      "activity": "Dependency automation at HEAD",
+      "api": "L9Event, plugin interfaces, event helpers",
+      "cli": "cmd/genjson (developer utility)",
+      "contract": "Go JSON encode/decode",
+      "dependencies": "go.mod and go.sum"
+    },
+    {
+      "repository": "LeakIX/l9format-python",
+      "commit": "2ca36239d6c68460b3814c0eb5dbce408f7f50f3",
+      "commit_date": "2026-11-22",
+      "license": "MIT",
+      "activity": "Dependency update at HEAD",
+      "api": "L9Event, L9Aggregation, Model.from_dict/to_dict/from_json/to_json",
+      "cli": null,
+      "contract": "Python JSON encode/decode",
+      "dependencies": "pyproject.toml and uv.lock"
+    }
+  ],
+  "features": [
+    {
+      "repository": "LeakIX/l9filter",
+      "commit": "80f4fcd08339021f641c1aee0c08a48fca5210b4",
+      "feature": "hostport to L9 endpoint fields",
+      "expected_behavior": "String port and one of host/IP on shared inputs",
+      "fixture": "hostport.txt + hostport.reference.jsonl",
+      "test": "TestHostportReference",
+      "status": "verified subset",
+      "deviation": "Compact output, no pipeline/fingerprint"
+    },
+    {
+      "repository": "LeakIX/l9filter",
+      "commit": "80f4fcd08339021f641c1aee0c08a48fca5210b4",
+      "feature": "hostport parser edge cases",
+      "expected_behavior": "Reference canonicalizes IPv6 and accepts unbracketed IPv6 and nonconforming ports",
+      "fixture": "hostport-deviations.txt + hostport-deviations.reference.jsonl",
+      "test": "TestHostportReferenceDeviations",
+      "status": "verified deviation",
+      "deviation": "Retains IPv6 spelling and validates endpoint syntax and port range"
+    },
+    {
+      "repository": "LeakIX/l9format",
+      "commit": "b919bb6d14ccf237f67058d409e69e20db3406a8",
+      "feature": "JSON event normalization",
+      "expected_behavior": "Go typed event zero-fills and drops extensions",
+      "fixture": "schema-input.jsonl + go-schema.reference.jsonl",
+      "test": "TestSchemaReferenceDeviations",
+      "status": "verified deviation",
+      "deviation": "Retains raw extensions, nulls, omitted fields and numeric ports"
+    },
+    {
+      "repository": "LeakIX/l9format-python",
+      "commit": "2ca36239d6c68460b3814c0eb5dbce408f7f50f3",
+      "feature": "JSON event model",
+      "expected_behavior": "Python drops unknown fields and optional nulls; port required and null rejected",
+      "fixture": "python-schema.reference.jsonl",
+      "test": "TestSchemaReferenceDeviations",
+      "status": "verified deviation",
+      "deviation": "Raw Go normalizer retains unknowns, optional nulls, missing port and numeric port; no Python API"
+    }
+  ]
+}

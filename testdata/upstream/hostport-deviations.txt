@@ -1,0 +1,4 @@
+[2001:0DB8:0:0::5]:443
+2001:db8::5:443
+example.test:https
+example.test:65536

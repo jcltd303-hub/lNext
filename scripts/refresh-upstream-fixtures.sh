@@ -1,0 +1,90 @@
+#!/bin/sh
+# Regenerate synthetic fixtures from the pinned upstream implementations.
+set -eu
+root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+fixtures="$root/testdata/upstream"
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+checkout() {
+    git init -q "$scratch/$1"
+    git -C "$scratch/$1" fetch -q --depth=1 "https://github.com/LeakIX/$1.git" "$2"
+    git -C "$scratch/$1" checkout -q --detach FETCH_HEAD
+}
+checkout l9filter 80f4fcd08339021f641c1aee0c08a48fca5210b4
+checkout l9format b919bb6d14ccf237f67058d409e69e20db3406a8
+checkout l9format-python 2ca36239d6c68460b3814c0eb5dbce408f7f50f3
+
+(cd "$scratch/l9filter" && go build -mod=readonly -o "$scratch/l9filter-ref" ./cmd/l9filter)
+for name in hostport hostport-deviations; do
+    "$scratch/l9filter-ref" transform -i hostport -o l9 \
+        < "$fixtures/$name.txt" > "$scratch/$name.reference.jsonl"
+done
+"$scratch/l9filter-ref" transform -i l9 -o hostport \
+    < "$scratch/hostport.reference.jsonl" > "$scratch/l9-hostport.reference.txt"
+
+# The event declarations only import time. Run them without unrelated
+# upstream application dependencies, changing only the package declaration.
+mkdir "$scratch/probe"
+sed 's/^package l9format$/package main/' "$scratch/l9format/l9event.go" > "$scratch/probe/event.go"
+cat > "$scratch/probe/main.go" <<'GO'
+package main
+
+import (
+    "bufio"
+    "encoding/json"
+    "os"
+)
+
+func main() {
+    scanner := bufio.NewScanner(os.Stdin)
+    output := json.NewEncoder(os.Stdout)
+    for scanner.Scan() {
+        var event L9Event
+        err := json.Unmarshal(scanner.Bytes(), &event)
+        if err != nil {
+            if err := output.Encode(map[string]bool{"accepted": false}); err != nil {
+                panic(err)
+            }
+            continue
+        }
+        if err := output.Encode(map[string]any{"accepted": true, "event": event}); err != nil {
+            panic(err)
+        }
+    }
+    if err := scanner.Err(); err != nil {
+        panic(err)
+    }
+}
+GO
+go run "$scratch/probe/main.go" "$scratch/probe/event.go" \
+    < "$fixtures/schema-input.jsonl" > "$scratch/go-schema.reference.jsonl"
+
+PYTHONPATH="$scratch/l9format-python" python3 - "$scratch/go-schema.reference.jsonl" \
+    > "$scratch/python-schema.reference.jsonl" <<'PY'
+import json
+import os
+import sys
+import runpy
+from pathlib import Path
+
+model = runpy.run_path(str(Path(os.environ["PYTHONPATH"]) / "l9format" / "l9format.py"))
+L9Event = model["L9Event"]
+ValidationError = model["ValidationError"]
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    event = json.loads(next(f))["event"]
+event["extension"] = True
+for name, value in [
+    ("string", event),
+    ("numeric", dict(event, port=443)),
+    ("null", dict(event, port=None)),
+    ("missing", {k: v for k, v in event.items() if k != "port"}),
+]:
+    try:
+        result = L9Event.from_dict(value).to_dict()
+    except (ValidationError, TypeError, ValueError):
+        print(json.dumps({"case": name, "accepted": False}))
+    else:
+        print(json.dumps({"case": name, "accepted": True, "event": result}))
+PY
+cp "$scratch/"*.reference.* "$fixtures/"

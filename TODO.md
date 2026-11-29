@@ -3,12 +3,12 @@
 Baseline: offline prototype v0.1.0. Check boxes only with reproducible evidence.
 
 ## P0: Audit and contracts
-- [ ] Inventory public upstream repositories: LeakIX/l9format, l9filter, ip4scout, l9tcpid, l9explore, l9plugins, l9format-python; record other relevant repositories found during audit.
-- [ ] Record commit SHA, license, maintenance status, dependencies, public APIs, CLI commands/flags, schemas and codec directionality per repository.
-- [ ] Create a machine-readable compatibility matrix: repository, commit, feature, expected behavior, fixture, test, status, deviation.
-- [ ] Obtain upstream schema and compare field names, types, optional/null behavior and unknown-field retention.
-- [ ] Add offline golden fixtures and reference output comparisons; normalize only documented nondeterministic fields.
-- [ ] Verify hostport conversion against upstream, including IPv6 and port types; document any breaking migration.
+- [x] Inventory public upstream repositories: LeakIX/l9format, l9filter, ip4scout, l9tcpid, l9explore, l9plugins, l9format-python; record other relevant repositories found during audit.
+- [x] Record commit SHA, license, maintenance status, dependencies, public APIs, CLI commands/flags, schemas and codec directionality per repository.
+- [x] Create a machine-readable compatibility matrix: repository, commit, feature, expected behavior, fixture, test, status, deviation.
+- [x] Obtain upstream schema and compare field names, types, optional/null behavior and unknown-field retention.
+- [x] Add offline golden fixtures and reference output comparisons; normalize only documented nondeterministic fields.
+- [x] Verify hostport conversion against upstream, including IPv6 and port types; document any breaking migration.
 
 ## P1: Core and codecs
 - [ ] Split schema, codecs and runtime into packages with explicit contracts.

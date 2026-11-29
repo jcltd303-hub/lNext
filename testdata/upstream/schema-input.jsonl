@@ -1,0 +1,4 @@
+{"port":"443","http":{"header":{"X-Example":"test"}},"ssl":{"certificate":{"domain":["example.test"],"extension":true}},"transport":null,"extension":{"number":9007199254740993}}
+{"port":null,"http":null,"ssl":null,"tags":[]}
+{"port":443}
+{}
