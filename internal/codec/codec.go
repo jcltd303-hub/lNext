@@ -34,7 +34,7 @@ var formats = map[string]format{
 func Conversion(from, to string, opts stream.Options) (func(io.Reader, io.Writer) error, error) {
 	input, output := formats[from], formats[to]
 	if input.read == nil || output.write == nil || (from != "l9" && to != "l9") {
-		return nil, fmt.Errorf("unsupported conversion")
+		return nil, fmt.Errorf("not yet implemented conversion")
 	}
 	return func(r io.Reader, w io.Writer) error {
 		return input.read(r, opts, output.write(w))

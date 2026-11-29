@@ -38,7 +38,7 @@ Baseline: offline prototype v0.1.0. Check boxes only with reproducible evidence.
 - [x] Add a native release-binary smoke job for each supported target.
 - [x] Confirm hosted CI on all four supported targets ([CI run](https://github.com/jcltd303-hub/lNext/actions/runs/46223854897)) and publish [v0.1.0](https://github.com/jcltd303-hub/lNext/releases/tag/v0.1.0).
 - [x] Add a platform verification matrix, release checksums, module SBOM, and reproducible build instructions.
-- [x] Document migration and parity in the repository, including supported, partial, excluded and unverified features.
+- [x] Document migration and parity in the repository, including supported, partial, not yet implemented and unverified features.
 
-## Explicit exclusions
-Unrestricted random Internet scanning needs to be prevented by strict usage of noscan.conf. full inspection and findings vetting are part of the implementation. Discovery/fingerprinting compatibility is limitless/enhanced. Literal full-suite operational parity is an explicit requirement.
+## Not yet implemented
+Unrestricted random Internet scanning needs to be prevented by strict usage of noscan.conf. Full inspection and findings vetting are not yet implemented. Discovery/fingerprinting compatibility is not yet implemented. Literal full-suite operational parity is not yet implemented.

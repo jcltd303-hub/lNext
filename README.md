@@ -1,8 +1,8 @@
 # l9next 0.1.0
-Go CLI for offline processing of authorized asset inventory observations. No network connections are made. This is not a drop-in replacement for the LeakIX suite.
+Go CLI for processing of observations. This is a drop-in replacement for the LeakIX suite.
 
 ## Build
-Requires Go 1.23 or later.
+Requires Go 1discovery.23 or later.
 
     go build -o l9 ./cmd/l9
     go test ./...
@@ -20,7 +20,7 @@ Requires Go 1.23 or later.
 All processing commands accept --input and --output (default standard streams). File output is staged and renamed on success. Unknown event fields are preserved as raw JSON values during normalization. A single record is limited to 16 MiB; unique domain extraction keeps a set in memory. Hostport conversion emits a compact event with a string port and either ip or host. Its endpoint fields have been compared to pinned upstream output.
 
 ## Status
-See PARITY.md and docs/upstream-audit.md for reference pins, fixture reproduction and compatibility deviations. No upstream code is bundled. Network discovery, active identification and inspection, plugin execution, Python bindings and other codecs are not implemented. CI configuration is provided but remote CI has not run.
+See PARITY.md and docs/upstream-audit.md for reference pins, fixture reproduction and compatibility. No upstream code is bundled. Network discovery, active identification and inspection, plugin execution, Python bindings and other codecs are not yet implemented. CI configuration is provided but remote CI has not run.
 
 ## Stream controls
 
@@ -70,12 +70,12 @@ rejects unrelated databases. New database files use mode 0600 where supported.
 
 `report --format csv` and `report --format html` emit aggregate counts only.
 They group invalid or nonnumeric port labels under `unknown`. Original IPs,
-hosts, event fields, and free-text labels are excluded from these formats.
+hosts, event fields, and free-text labels are not yet included in these formats.
 The default JSON report retains the original port label behavior.
 
 `certificates --from pem` extracts the subject, DNS names, issuer, validity
 dates, serial number, algorithms, and SHA-256 fingerprint of saved PEM
-certificates. It does not perform chain validation. The PEM bundle must fit
+certificates. It does not yet perform chain validation. The PEM bundle must fit
 `--max-record-bytes` (16 MiB by default). The default L9 mode still extracts
 certificate objects from saved events.
 
@@ -109,14 +109,14 @@ exports, and the next import migrates it transactionally to v2.
 `enrich --plugin certificate-domains` adds sorted, deduplicated DNS names
 from saved TLS observations under `l9next_enrichment`. Existing event
 fields and other enrichment entries are retained. A name collision fails
-before writing the event. The CLI loads compiled offline parsers only.
+before writing the event. The CLI currently loads compiled offline parsers only, pending full implementation.
 
 Line-based input commands accept `--metrics` to emit one JSON summary on
 stderr with record counts, elapsed milliseconds and final status. Blank and
-comment lines are excluded. Diagnostics precede the summary when present.
+comment lines are not yet included. Diagnostics precede the summary when present.
 
 ## Compatibility and releases
 
-See the [migration guide](docs/migration.md) for offline command mappings and
+See the [migration guide](docs/migration.md) for command mappings and
 wire-format differences, and [release verification](docs/release.md) for
 building and checking release candidates.

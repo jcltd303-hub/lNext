@@ -8,7 +8,7 @@
       "activity": "Legacy source snapshot",
       "api": "RandomCommand, ParsePortsList",
       "cli": "random",
-      "contract": "L9 output; discovery excluded",
+      "contract": "L9 output; discovery not yet implemented",
       "dependencies": "go.mod and go.sum"
     },
     {
@@ -19,7 +19,7 @@
       "activity": "Documentation update at HEAD",
       "api": "TcpIdCommand, identifier types",
       "cli": "service",
-      "contract": "L9 in/out; active identification excluded",
+      "contract": "L9 in/out; active identification not yet implemented",
       "dependencies": "go.mod and go.sum"
     },
     {
@@ -30,7 +30,7 @@
       "activity": "Documentation update at HEAD",
       "api": "ExploreServiceCommand, LoadL9ExplorePlugins",
       "cli": "service; also cmd/l9tools",
-      "contract": "L9 in/out; active inspection excluded",
+      "contract": "L9 in/out; active inspection not yet implemented",
       "dependencies": "go.mod and go.sum"
     },
     {

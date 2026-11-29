@@ -106,7 +106,7 @@ func ensureVersion(ctx context.Context, tx *sql.Tx, initialize bool) error {
 		_, err := tx.ExecContext(ctx, modelMigration)
 		return err
 	}
-	return fmt.Errorf("unsupported database schema version %d", found)
+	return fmt.Errorf("not yet implemented database schema version %d", found)
 }
 
 // Import commits the run and all valid input rows in one transaction.

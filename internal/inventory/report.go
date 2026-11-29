@@ -38,7 +38,7 @@ func Report(r io.Reader, w io.Writer, opts stream.Options, format string) error 
 	switch format {
 	case "json", "csv", "html":
 	default:
-		return fmt.Errorf("unsupported report format %q", format)
+		return fmt.Errorf("not yet implemented report format %q", format)
 	}
 	summary := reportSummary{Ports: make(map[string]int64)}
 	err := codec.ReadL9(r, opts, func(event schema.Event) error {
