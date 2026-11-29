@@ -1,0 +1,38 @@
+# Implementation backlog
+
+Baseline: offline prototype v0.1.0. Check boxes only with reproducible evidence.
+
+## P0: Audit and contracts
+- [ ] Inventory public upstream repositories: LeakIX/l9format, l9filter, ip4scout, l9tcpid, l9explore, l9plugins, l9format-python; record other relevant repositories found during audit.
+- [ ] Record commit SHA, license, maintenance status, dependencies, public APIs, CLI commands/flags, schemas and codec directionality per repository.
+- [ ] Create a machine-readable compatibility matrix: repository, commit, feature, expected behavior, fixture, test, status, deviation.
+- [ ] Obtain upstream schema and compare field names, types, optional/null behavior and unknown-field retention.
+- [ ] Add offline golden fixtures and reference output comparisons; normalize only documented nondeterministic fields.
+- [ ] Verify hostport conversion against upstream, including IPv6 and port types; document any breaking migration.
+
+## P1: Core and codecs
+- [ ] Split schema, codecs and runtime into packages with explicit contracts.
+- [ ] Add registry for supported offline input/output codecs; audit Nmap, Masscan, URL, human, dnsx, SX and tbicore formats before implementing supported directions.
+- [ ] Add bounded streaming, cancellation, record limits, malformed-input policies and diagnostics.
+- [ ] Add configuration, environment overrides, and CLI compatibility aliases for supported offline commands.
+- [ ] Add schema version adapters, JSON Schema validation and Python serialization compatibility fixtures.
+- [ ] Test empty, malformed, oversized, Unicode and unknown-field records; add fuzz and race coverage.
+
+## P2: Inventory and reporting
+- [ ] Add SQLite storage with migrations, transactions and explicit dependency decision.
+- [ ] Model assets, services, certificates, domains, observations, findings and runs; preserve raw observations.
+- [ ] Add import/export, deduplication, historical comparison, retention, backup and restore.
+- [ ] Extend certificate metadata extraction from saved observations and certificate fixtures.
+- [ ] Add CSV/HTML reporting with escaping and sensitive-data redaction.
+- [ ] Add offline plugin interface for fixture-based parsing and enrichment; test isolation and error handling.
+- [ ] Add run summaries, diagnostics and local processing metrics.
+
+## P3: Validation and releases
+- [ ] Run differential tests for each supported upstream contract using pinned versions and offline fixtures.
+- [ ] Add CLI exit-code and stdin/stdout/stderr contract tests.
+- [ ] Benchmark offline processing and document memory use.
+- [ ] Validate CI on supported OS/architectures; add release checksums, SBOM and reproducible build instructions.
+- [ ] Publish migration guide and parity report; distinguish supported, partial, excluded and unverified features.
+
+## Explicit exclusions
+Unrestricted random Internet scanning, intrusive inspection and live exploitation are not part of the implementation. Discovery/fingerprinting compatibility is limited to importing and processing existing observations and isolated fixtures. Do not count excluded features as implemented. Literal full-suite operational parity is not a release claim.

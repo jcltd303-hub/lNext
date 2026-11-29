@@ -1,0 +1,6 @@
+/l9
+/l9.exe
+/dist/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
