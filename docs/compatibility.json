@@ -118,6 +118,16 @@
       "test": "TestSchemaReferenceDeviations",
       "status": "verified deviation",
       "deviation": "Raw Go normalizer retains unknowns, optional nulls, missing port and numeric port; no Python API"
+    },
+    {
+      "repository": "LeakIX/l9filter",
+      "commit": "80f4fcd08339021f641c1aee0c08a48fca5210b4",
+      "feature": "L9 to hostport",
+      "expected_behavior": "Host preference, IP fallback, bracketed IPv6 and unchanged string port",
+      "fixture": "hostport.reference.jsonl + l9-hostport.reference.txt",
+      "test": "TestL9ToHostportReference",
+      "status": "verified subset",
+      "deviation": "Requires nonempty address and validated string port; rejects brackets and line breaks in address"
     }
   ]
 }

@@ -3,9 +3,9 @@
 | Phase | Status | Evidence / remaining work |
 |---|---|---|
 | 0 Audit | Verified | Seven source pins, dependency and license review, and machine-readable compatibility matrix in docs/ |
-| 1 Foundation | Partial | Go module, CLI, CI config; configuration and shared runtime outstanding |
+| 1 Foundation | Partial | Schema, codec, and stream packages share one Go CLI; configuration outstanding |
 | 2 Schema | Partial | Go and Python probes verify port, null, empty and extension behavior; see docs/upstream-audit.md |
-| 3 Codec | Partial | Hostport endpoint projection verified against l9filter; compact output and validation deviations documented |
+| 3 Codec | Partial | Hostport endpoint projection and reverse L9-to-hostport verified against l9filter; remaining codecs outstanding |
 | 4 Runtime | Partial | Sequential streaming, error propagation, staged file output; no job scheduler |
 | 5 Discovery | Not implemented | No network discovery; import existing observations |
 | 6 Fingerprint | Partial | Existing TLS metadata extraction only; no active fingerprinting |

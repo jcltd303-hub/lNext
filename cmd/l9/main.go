@@ -4,9 +4,11 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"l9next/internal/inventory"
 	"os"
-	"path/filepath"
+
+	"l9next/internal/codec"
+	"l9next/internal/inventory"
+	"l9next/internal/stream"
 )
 
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
@@ -40,14 +42,30 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	if f.NArg() != 0 {
 		return fmt.Errorf("unexpected positional arguments")
 	}
-	if cmd == "convert" && (to != "l9" || (from != "hostport" && from != "l9")) {
-		return fmt.Errorf("unsupported conversion")
+	var process func(io.Reader, io.Writer) error
+	switch cmd {
+	case "normalize", "convert":
+		if cmd == "normalize" {
+			from, to = "l9", "l9"
+		}
+		var err error
+		process, err = codec.Conversion(from, to)
+		if err != nil {
+			return err
+		}
+	case "domains":
+		process = func(r io.Reader, w io.Writer) error {
+			return inventory.Extract(r, w, unique)
+		}
+	case "certificates":
+		process = inventory.Certificates
+	case "report":
+		process = inventory.Report
 	}
 	if *input != "-" && *input == *output {
 		return fmt.Errorf("input and output must differ")
 	}
 	r := stdin
-	w := stdout
 	if *input != "-" {
 		h, e := os.Open(*input)
 		if e != nil {
@@ -56,44 +74,9 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		defer h.Close()
 		r = h
 	}
-	var temp *os.File
-	if *output != "-" {
-		var e error
-		temp, e = os.CreateTemp(filepath.Dir(*output), ".l9-output-*")
-		if e != nil {
-			return e
-		}
-		defer os.Remove(temp.Name())
-		defer temp.Close()
-		w = temp
-	}
-	var err error
-	switch cmd {
-	case "convert":
-		if from == "hostport" {
-			err = inventory.Hostports(r, w)
-		} else {
-			err = inventory.Normalize(r, w)
-		}
-	case "normalize":
-		err = inventory.Normalize(r, w)
-	case "domains":
-		err = inventory.Extract(r, w, unique)
-	case "certificates":
-		err = inventory.Certificates(r, w)
-	case "report":
-		err = inventory.Report(r, w)
-	}
-	if err != nil {
-		return err
-	}
-	if temp != nil {
-		if err = temp.Close(); err != nil {
-			return err
-		}
-		return os.Rename(temp.Name(), *output)
-	}
-	return nil
+	return stream.Output(*output, stdout, func(w io.Writer) error {
+		return process(r, w)
+	})
 }
 func main() {
 	if e := run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr); e != nil {

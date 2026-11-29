@@ -2,39 +2,16 @@
 package inventory
 
 import (
-	"bufio"
 	"encoding/json"
 	"fmt"
 	"io"
-	"net"
 	"sort"
-	"strconv"
-	"strings"
+
+	"l9next/internal/codec"
+	"l9next/internal/schema"
 )
 
-type Event map[string]json.RawMessage
-
-func Read(r io.Reader, fn func(Event) error) error {
-	s := bufio.NewScanner(r)
-	s.Buffer(make([]byte, 65536), 16<<20)
-	for n := 1; s.Scan(); n++ {
-		if strings.TrimSpace(s.Text()) == "" {
-			continue
-		}
-		var e Event
-		if err := json.Unmarshal(s.Bytes(), &e); err != nil {
-			return fmt.Errorf("line %d: %w", n, err)
-		}
-		if e == nil {
-			return fmt.Errorf("line %d: expected object", n)
-		}
-		if err := fn(e); err != nil {
-			return fmt.Errorf("line %d: %w", n, err)
-		}
-	}
-	return s.Err()
-}
-func Domains(e Event) ([]string, error) {
+func Domains(e schema.Event) ([]string, error) {
 	var tls struct {
 		Certificate struct {
 			Domain []string `json:"domain"`
@@ -47,42 +24,15 @@ func Domains(e Event) ([]string, error) {
 	}
 	return tls.Certificate.Domain, nil
 }
-func String(e Event, k string) string { var v string; _ = json.Unmarshal(e[k], &v); return v }
-func Port(e Event) string {
-	if v := String(e, "port"); v != "" {
+func Port(e schema.Event) string {
+	if v := e.String("port"); v != "" {
 		return v
 	}
 	return string(e["port"])
 }
-func Hostports(r io.Reader, w io.Writer) error {
-	s := bufio.NewScanner(r)
-	enc := json.NewEncoder(w)
-	for n := 1; s.Scan(); n++ {
-		line := strings.TrimSpace(s.Text())
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
-		}
-		h, p, err := net.SplitHostPort(line)
-		if err != nil {
-			return fmt.Errorf("line %d: %w", n, err)
-		}
-		pn, err := strconv.Atoi(p)
-		if err != nil || pn < 1 || pn > 65535 || h == "" {
-			return fmt.Errorf("line %d: invalid endpoint", n)
-		}
-		key := "host"
-		if net.ParseIP(h) != nil {
-			key = "ip"
-		}
-		if err = enc.Encode(map[string]string{key: h, "port": p}); err != nil {
-			return err
-		}
-	}
-	return s.Err()
-}
 func Extract(r io.Reader, w io.Writer, unique bool) error {
 	seen := map[string]bool{}
-	err := Read(r, func(e Event) error {
+	err := codec.ReadL9(r, func(e schema.Event) error {
 		ds, err := Domains(e)
 		if err != nil {
 			return err
@@ -118,14 +68,10 @@ func Extract(r io.Reader, w io.Writer, unique bool) error {
 	}
 	return nil
 }
-func Normalize(r io.Reader, w io.Writer) error {
-	enc := json.NewEncoder(w)
-	return Read(r, func(e Event) error { return enc.Encode(e) })
-}
 func Report(r io.Reader, w io.Writer) error {
 	counts := map[string]int{}
 	n := 0
-	err := Read(r, func(e Event) error {
+	err := codec.ReadL9(r, func(e schema.Event) error {
 		n++
 		p := Port(e)
 		if p == "" {
@@ -146,7 +92,7 @@ func Report(r io.Reader, w io.Writer) error {
 }
 func Certificates(r io.Reader, w io.Writer) error {
 	enc := json.NewEncoder(w)
-	return Read(r, func(e Event) error {
+	return codec.ReadL9(r, func(e schema.Event) error {
 		var tls map[string]json.RawMessage
 		if b, ok := e["ssl"]; ok {
 			if err := json.Unmarshal(b, &tls); err != nil {
@@ -157,7 +103,7 @@ func Certificates(r io.Reader, w io.Writer) error {
 		if !ok || string(c) == "null" {
 			return nil
 		}
-		out := Event{"certificate": c}
+		out := schema.Event{"certificate": c}
 		for _, k := range []string{"ip", "host", "port"} {
 			if v, ok := e[k]; ok {
 				out[k] = v

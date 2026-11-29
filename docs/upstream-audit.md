@@ -20,7 +20,7 @@ with its own dependencies. The l9next module remains dependency-free.
 The l9filter registry has read and write methods for L9, Nmap, Masscan, URL,
 hostport, dnsx, and SX. Human is write-only. The README lists tbicore, which
 has no registration in the pinned source. The Nmap codec reads grepable output
-and the Masscan codec reads list output. The dnsx serializer provides a subset
+and the Masscan codec reads discovery-message text. The dnsx serializer provides a subset
 of its input structure. These directions are source observations. The matrix
 identifies the subset exercised by l9next differential tests. Related source
 references include LeakIX/bannerid (l9tcpid dependency), LeakIX/gopacket
@@ -49,3 +49,7 @@ Hostport output comparisons project the populated endpoint fields. The full
 reference JSON, including zero-valued fields, pipeline and fingerprint, is
 stored unchanged. l9next preserves its existing compact output and validation,
 including original IP spelling and requiring brackets around IPv6.
+
+L9-to-hostport output matches reference bytes for the shared inputs. l9next
+requires a nonempty address and a string port in range. It rejects brackets
+and line breaks in the address field before formatting a single output line.

@@ -123,3 +123,10 @@ func TestSchemaReferenceDeviations(t *testing.T) {
 		t.Fatal("unexpected Python string, null, or missing port behavior")
 	}
 }
+
+func TestL9ToHostportReference(t *testing.T) {
+	out := convertFixture(t, fixture(t, "hostport.reference.jsonl"), "convert", "--from", "l9", "--to", "hostport")
+	if want := fixture(t, "l9-hostport.reference.txt"); !bytes.Equal(out, want) {
+		t.Fatalf("got %q, want %q", out, want)
+	}
+}

@@ -11,6 +11,7 @@ Requires Go 1.23 or later.
 ## Commands
 
     ./l9 convert --from hostport --to l9 < targets.txt
+    ./l9 convert --from l9 --to hostport < events-with-string-ports.jsonl
     ./l9 normalize --input testdata/services.jsonl
     ./l9 domains --unique < testdata/services.jsonl
     ./l9 certificates < testdata/services.jsonl

@@ -11,8 +11,9 @@ Baseline: offline prototype v0.1.0. Check boxes only with reproducible evidence.
 - [x] Verify hostport conversion against upstream, including IPv6 and port types; document any breaking migration.
 
 ## P1: Core and codecs
-- [ ] Split schema, codecs and runtime into packages with explicit contracts.
-- [ ] Add registry for supported offline input/output codecs; audit Nmap, Masscan, URL, human, dnsx, SX and tbicore formats before implementing supported directions.
+- [x] Split schema, codecs and runtime into packages with explicit contracts.
+- [x] Add a codec registry and audit Nmap, Masscan, URL, human, dnsx, SX and tbicore directions.
+- [ ] Add differential fixtures and implement remaining supported offline codec directions.
 - [ ] Add bounded streaming, cancellation, record limits, malformed-input policies and diagnostics.
 - [ ] Add configuration, environment overrides, and CLI compatibility aliases for supported offline commands.
 - [ ] Add schema version adapters, JSON Schema validation and Python serialization compatibility fixtures.
