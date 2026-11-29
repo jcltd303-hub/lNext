@@ -237,3 +237,31 @@ func TestHumanReference(t *testing.T) {
 		t.Fatalf("got %q, want %q", got, want)
 	}
 }
+
+func TestGoSchemaAdapter(t *testing.T) {
+	input := fixture(t, "schema-input.jsonl")
+	adapted := jsonRecords(t, convertFixture(t, input, "normalize", "--schema", "l9-go"))
+	want := jsonRecords(t, input)
+	want[2]["port"] = "443"
+	if !reflect.DeepEqual(adapted, want) {
+		t.Fatalf("adapted events = %v, expected %v", adapted, want)
+	}
+	goRecords := jsonRecords(t, fixture(t, "go-schema.reference.jsonl"))
+	if goRecords[2]["accepted"] != false {
+		t.Fatal("expected pinned Go to reject a legacy numeric port without adaptation")
+	}
+	convertFixture(t, fixture(t, "hostport.reference.jsonl"), "normalize", "--schema", "l9-go")
+}
+
+func TestGoSchemaRejectsWrongKnownTypes(t *testing.T) {
+	for _, input := range []string{
+		`{"port":65536}`, `{"port":443.1}`, `{"http":{"header":{"X-Fixture":1}}}`,
+		`{"ssl":{"certificate":{"domain":"example.test"}}}`, `{"time":"not-a-timestamp"}`,
+	} {
+		var stdout, stderr bytes.Buffer
+		err := run([]string{"normalize", "--schema", "l9-go"}, bytes.NewBufferString(input), &stdout, &stderr)
+		if err == nil || stdout.Len() != 0 {
+			t.Errorf("expected schema failure for %s, got %v and %q", input, err, &stdout)
+		}
+	}
+}

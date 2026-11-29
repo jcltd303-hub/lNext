@@ -40,6 +40,7 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 	from, to := "", ""
 	var database string
 	var reportFormat string
+	var schemaProfile string
 	var runID int64
 	switch cmd {
 	case "domains":
@@ -62,6 +63,7 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 			}
 		}
 	case "normalize":
+		f.StringVar(&schemaProfile, "schema", "raw", "normalization schema: raw or l9-go")
 	case "report":
 		f.StringVar(&reportFormat, "format", "json", "report format: json, csv, or html")
 	case "certificates":
@@ -110,15 +112,16 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 	}
 	var process func(io.Reader, io.Writer) error
 	switch cmd {
-	case "normalize", "convert", "transform":
-		if cmd == "normalize" {
+	case "normalize":
+		switch schemaProfile {
+		case "raw":
 			from, to = "l9", "l9"
+		case "l9-go":
+			process = func(r io.Reader, w io.Writer) error { return codec.NormalizeGo(r, w, opts) }
+		default:
+			return fmt.Errorf("unknown schema profile %q", schemaProfile)
 		}
-		var err error
-		process, err = codec.Conversion(from, to, opts)
-		if err != nil {
-			return err
-		}
+	case "convert", "transform":
 	case "domains":
 		process = func(r io.Reader, w io.Writer) error {
 			return inventory.Extract(r, w, opts, unique)
@@ -147,6 +150,13 @@ func runContext(ctx context.Context, args []string, stdin io.Reader, stdout, std
 		}
 	case "report":
 		process = func(r io.Reader, w io.Writer) error { return inventory.Report(r, w, opts, reportFormat) }
+	}
+	if process == nil {
+		var err error
+		process, err = codec.Conversion(from, to, opts)
+		if err != nil {
+			return err
+		}
 	}
 	if *input != "-" && *input == *output {
 		return fmt.Errorf("input and output must differ")

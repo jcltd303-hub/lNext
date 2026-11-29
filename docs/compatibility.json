@@ -188,6 +188,16 @@
       "test": "TestHumanReference",
       "status": "verified subset",
       "deviation": "Removes control characters; output only"
+    },
+    {
+      "repository": "LeakIX/l9format",
+      "commit": "b919bb6d14ccf237f67058d409e69e20db3406a8",
+      "feature": "Go schema profile",
+      "expected_behavior": "Known wire field shapes match pinned Go struct tags",
+      "fixture": "schema-input.jsonl + go-schema.reference.jsonl",
+      "test": "TestGoSchemaAdapter",
+      "status": "verified subset",
+      "deviation": "Converts legacy numeric ports in range; retains unknown and omitted fields; uses JSON Schema number semantics and RFC 3339 formats"
     }
   ]
 }

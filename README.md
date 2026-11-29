@@ -78,3 +78,13 @@ dates, serial number, algorithms, and SHA-256 fingerprint of saved PEM
 certificates. It does not perform chain validation. The PEM bundle must fit
 `--max-record-bytes` (16 MiB by default). The default L9 mode still extracts
 certificate objects from saved events.
+
+## Go schema profile
+
+`normalize --schema l9-go` validates known event fields against the pinned Go
+wire schema. Positive numeric ports through 65535 become strings. Nulls,
+omitted fields, and unknown fields retain their original representation.
+The default `raw` profile accepts any JSON object. The schema uses JSON Schema
+2020-12 with date-time assertions and a pinned validator. It describes wire
+shape and does not emulate Go integer rounding, base64 decoding, or zero-value
+serialization.

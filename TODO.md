@@ -18,7 +18,7 @@ Baseline: offline prototype v0.1.0. Check boxes only with reproducible evidence.
 - [x] Add bounded streaming, cancellation, record limits, malformed-input policies and diagnostics.
 - [x] Add CLI compatibility aliases for supported offline conversions.
 - [x] Add configuration and environment overrides.
-- [ ] Add schema version adapters, JSON Schema validation and Python serialization compatibility fixtures.
+- [x] Add a pinned Go schema profile, a legacy numeric-port adapter, JSON Schema validation, and Python serialization reference fixtures.
 - [x] Test empty, malformed, oversized, Unicode and unknown-field records; add fuzz and race coverage.
 
 ## P2: Inventory and reporting

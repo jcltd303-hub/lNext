@@ -55,9 +55,74 @@ import (
     "bufio"
     "encoding/json"
     "os"
+    "reflect"
+    "strings"
+    "time"
 )
 
+func jsonType(typ reflect.Type, nullable bool) map[string]any {
+    result := make(map[string]any)
+    var kind string
+    if typ == reflect.TypeOf(time.Time{}) {
+        kind = "string"
+        result["format"] = "date-time"
+    } else {
+        switch typ.Kind() {
+        case reflect.Struct:
+            kind = "object"
+            properties := make(map[string]any)
+            for i := 0; i < typ.NumField(); i++ {
+                field := typ.Field(i)
+                name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
+                properties[name] = jsonType(field.Type, true)
+            }
+            result["properties"] = properties
+        case reflect.String:
+            kind = "string"
+        case reflect.Bool:
+            kind = "boolean"
+        case reflect.Int, reflect.Int64:
+            kind = "integer"
+        case reflect.Uint8:
+            kind = "integer"
+            result["minimum"], result["maximum"] = 0, 255
+        case reflect.Float64:
+            kind = "number"
+        case reflect.Slice:
+            if typ.Elem().Kind() == reflect.Uint8 {
+                return map[string]any{"anyOf": []any{
+                    map[string]any{"type": []string{"string", "null"}, "contentEncoding": "base64"},
+                    map[string]any{"type": "array", "items": jsonType(typ.Elem(), true)},
+                }}
+            }
+            kind = "array"
+            result["items"] = jsonType(typ.Elem(), true)
+        case reflect.Map:
+            kind = "object"
+            result["additionalProperties"] = jsonType(typ.Elem(), true)
+        default:
+            panic(typ.String())
+        }
+    }
+    result["type"] = kind
+    if nullable {
+        result["type"] = []string{kind, "null"}
+    }
+    return result
+}
+
 func main() {
+    if len(os.Args) == 2 && os.Args[1] == "schema" {
+        schema := jsonType(reflect.TypeOf(L9Event{}), false)
+        schema["$schema"] = "https://json-schema.org/draft/2020-12/schema"
+        schema["title"] = "LeakIX Go L9Event at b919bb6"
+        output := json.NewEncoder(os.Stdout)
+        output.SetIndent("", "  ")
+        if err := output.Encode(schema); err != nil {
+            panic(err)
+        }
+        return
+    }
     scanner := bufio.NewScanner(os.Stdin)
     output := json.NewEncoder(os.Stdout)
     for scanner.Scan() {
@@ -80,6 +145,8 @@ func main() {
 GO
 go run "$scratch/probe/main.go" "$scratch/probe/event.go" \
     < "$fixtures/schema-input.jsonl" > "$scratch/go-schema.reference.jsonl"
+
+go run "$scratch/probe/main.go" "$scratch/probe/event.go" schema > "$scratch/l9-go.schema.json"
 
 PYTHONPATH="$scratch/l9format-python" python3 - "$scratch/go-schema.reference.jsonl" \
     > "$scratch/python-schema.reference.jsonl" <<'PY'
@@ -110,3 +177,6 @@ for name, value in [
         print(json.dumps({"case": name, "accepted": True, "event": result}))
 PY
 cp "$scratch/"*.reference.* "$fixtures/"
+
+cp "$scratch/l9-go.schema.json" "$root/internal/schema/"
+cp "$scratch/l9format/LICENSE" "$root/internal/schema/l9format.LICENSE"
