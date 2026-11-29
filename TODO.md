@@ -36,7 +36,7 @@ Baseline: offline prototype v0.1.0. Check boxes only with reproducible evidence.
 - [x] Add CLI exit-code and stdin/stdout/stderr contract tests.
 - [x] Benchmark offline processing and document memory use.
 - [x] Add a native release-binary smoke job for each supported target.
-- [ ] Confirm hosted CI on supported OS/architectures and publish a release.
+- [x] Confirm hosted CI on all four supported targets ([CI run](https://github.com/jcltd303-hub/lNext/actions/runs/46223854897)) and publish [v0.1.0](https://github.com/jcltd303-hub/lNext/releases/tag/v0.1.0).
 - [x] Add a platform verification matrix, release checksums, module SBOM, and reproducible build instructions.
 - [x] Document migration and parity in the repository, including supported, partial, excluded and unverified features.
 

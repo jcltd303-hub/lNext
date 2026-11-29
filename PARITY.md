@@ -15,6 +15,6 @@
 | 10 CLI | Partial | Unified Go CLI with baseline commands, offline transform alias, inventory and enrichment commands |
 | 11 Observability | Partial | JSON port counts, redacted reports, import summaries, parse diagnostics and opt-in stream metrics |
 | 12 Testing | Partial | All supported upstream transforms and schema contracts tested on pinned offline fixtures; process exit and stream contracts tested |
-| 13 Release | Partial | Local checks, native release-binary smoke jobs for all four targets, and checksummed release candidate tooling; hosted CI and publication pending |
+| 13 Release | Verified for v0.1.0 | Local checks, native release-binary smoke jobs for all four targets, and checksummed release candidate tooling; hosted checks passed on all four targets and v0.1.0 was published |
 
 No claim of 1:1 parity. Unrestricted scanning and intrusive inspections are outside this implementation. Reference pins, fixtures and deviations are recorded in docs/compatibility.json.
